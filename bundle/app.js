@@ -1,4 +1,6 @@
-        const API_BASE = 'https://anna-document-workspace-wj7amu7tcq-uc.a.run.app';
+        const API_BASE = (typeof window !== 'undefined' && (window.location.port === '8000' || window.location.hostname === 'localhost' && window.location.port === '8000'))
+            ? window.location.origin
+            : 'https://anna-document-workspace-wj7amu7tcq-uc.a.run.app';
         let currentConversationId = null;
         let conversationHistory = [];
         let documentsLoaded = [];
@@ -50,6 +52,20 @@
             document.getElementById('uploadActionBtn').addEventListener('click', uploadSelectedFile);
             document.getElementById('newConversationBtn').addEventListener('click', startNewConversation);
             document.getElementById('queryForm').addEventListener('submit', handleQuerySubmit);
+
+            // Responsive Mobile/Tablet Sidebar Drawer Controls
+            const openSidebarBtn = document.getElementById('mobileSidebarToggle');
+            const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+            const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+            if (openSidebarBtn) {
+                openSidebarBtn.addEventListener('click', () => document.body.classList.add('sidebar-open'));
+            }
+            if (closeSidebarBtn) {
+                closeSidebarBtn.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+            }
+            if (sidebarBackdrop) {
+                sidebarBackdrop.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+            }
             
             const dropzone = document.querySelector('[data-dropzone]');
             if (dropzone) {
@@ -83,6 +99,9 @@
                         if (sel && fid) {
                             sel.value = (sel.value === fid && documentsLoaded.length > 1) ? '__ALL__' : fid;
                             syncActiveScopeUI();
+                            if (window.innerWidth <= 860) {
+                                document.body.classList.remove('sidebar-open');
+                            }
                         }
                     }
                 });
@@ -995,12 +1014,15 @@
                 if (fid === val && documentsLoaded.length > 1) {
                     card.style.borderColor = '#4f46e5';
                     card.style.backgroundColor = '#eef2ff';
+                    card.style.boxShadow = '0 0 0 1px rgba(79, 70, 229, 0.15)';
                 } else if (isSelected) {
                     card.style.borderColor = '#cbd5e1';
                     card.style.backgroundColor = '#ffffff';
+                    card.style.boxShadow = 'none';
                 } else {
                     card.style.borderColor = '#e2e8f0';
                     card.style.backgroundColor = '#f8fafc';
+                    card.style.boxShadow = 'none';
                 }
             });
         }

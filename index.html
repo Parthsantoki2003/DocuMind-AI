@@ -5,73 +5,91 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="DocuMind - Grounded Document Intelligence & Workflow Studio on Anna OS">
     <meta name="theme-color" content="#4f46e5">
-    <title>DocuMind | AI-Native Document Studio</title>
+    <title>DocuMind | AI Document Studio</title>
 
     <style>
         :root {
             --primary: #4f46e5;
             --primary-hover: #4338ca;
             --primary-light: #eef2ff;
+            --bg-canvas: #f1f5f9;
+            --bg-sidebar: #ffffff;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-muted: #f1f5f9;
+            --border-hairline: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
             --sidebar-width: 18.5rem;
-            --slate-50: #f8fafc;
-            --slate-100: #f1f5f9;
-            --slate-200: #e2e8f0;
-            --slate-300: #cbd5e1;
-            --slate-400: #94a3b8;
-            --slate-500: #64748b;
-            --slate-600: #475569;
-            --slate-700: #334155;
-            --slate-800: #1e293b;
-            --slate-900: #0f172a;
         }
 
         * {
             box-sizing: border-box;
             scrollbar-width: thin;
-            scrollbar-color: #94a3b8 #f1f5f9;
+            scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
         }
-        *::-webkit-scrollbar { width: 8px; height: 8px; }
-        *::-webkit-scrollbar-track { background: #f8fafc; }
-        *::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        *::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        *::-webkit-scrollbar { width: 6px; height: 6px; }
+        *::-webkit-scrollbar-track { background: transparent; }
+        *::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+        *::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 
-        /* --- Scrolling & Viewport Engine --- */
-        html {
+        /* --- Viewport & Responsive Shell --- */
+        html, body {
             width: 100%;
             height: 100%;
             margin: 0;
             padding: 0;
             overflow: hidden;
+            background-color: var(--bg-canvas);
+            font-family: "Plus Jakarta Sans", "Geist Sans", "Segoe UI Variable Text", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+            color: var(--text-primary);
+            font-size: 15.5px;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: "Plus Jakarta Sans", "Geist Sans", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+            letter-spacing: -0.02em;
+        }
+
+        input, select, textarea, button {
+            font-family: inherit;
         }
 
         body {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
             display: flex;
             flex-direction: row;
-            background-color: #f1f5f9;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            color: #0f172a;
-            font-size: 14px;
+        }
+
+        /* Sidebar Backdrop for Mobile/Tablet */
+        #sidebarBackdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 7, 15, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 55;
+            opacity: 0;
+            transition: opacity 0.2s ease;
         }
 
         aside {
             width: var(--sidebar-width);
             min-width: var(--sidebar-width);
             max-width: var(--sidebar-width);
-            background: #ffffff;
-            border-right: 1px solid #e2e8f0;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-hairline);
             height: 100%;
-            max-height: 100%;
-            min-height: 0;
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
-            z-index: 10;
+            z-index: 60;
             overflow: hidden;
+            transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .sidebar-scroll-area {
@@ -81,11 +99,10 @@
             overflow-x: hidden !important;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
-            touch-action: pan-y;
             display: flex;
             flex-direction: column;
             padding: 1rem;
-            gap: 1rem;
+            gap: 1.15rem;
         }
 
         main {
@@ -93,7 +110,6 @@
             min-width: 0;
             min-height: 0;
             height: 100%;
-            max-height: 100%;
             display: flex;
             flex-direction: column;
             background: #ffffff;
@@ -104,7 +120,6 @@
             flex: 1 1 0%;
             min-height: 0;
             height: 100%;
-            max-height: 100%;
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -117,24 +132,26 @@
             overflow-x: hidden !important;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
-            touch-action: pan-y;
         }
 
         #summaryView, #risksView, #extractView, #compareView, #quizView {
             flex: 1 1 0%;
             min-height: 0;
             height: 100%;
-            max-height: 100%;
             overflow-y: auto !important;
             overflow-x: hidden !important;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
-            touch-action: pan-y;
         }
 
-        /* --- Self-Contained Flexbox & Layout Utilities --- */
+        .mobile-only-btn {
+            display: none !important;
+        }
+
+        /* --- Layout & Utility Classes --- */
         .flex { display: flex !important; }
         .flex-col { flex-direction: column !important; }
+        .flex-wrap { flex-wrap: wrap !important; }
         .flex-1 { flex: 1 1 0% !important; }
         .flex-shrink-0 { flex-shrink: 0 !important; }
         .items-center { align-items: center !important; }
@@ -151,7 +168,7 @@
         .gap-2\.5 { gap: 0.625rem; }
         .gap-3 { gap: 0.75rem; }
         .gap-4 { gap: 1rem; }
-        .gap-6 { gap: 1.5rem; }
+        .gap-6 { gap: 1.25rem; }
 
         .w-full { width: 100%; }
         .h-full { height: 100%; }
@@ -170,10 +187,11 @@
         .p-2 { padding: 0.5rem; }
         .p-2\.5 { padding: 0.625rem; }
         .p-3 { padding: 0.75rem; }
+        .p-3\.5 { padding: 0.875rem; }
         .p-4 { padding: 1rem; }
         .p-5 { padding: 1.25rem; }
         .p-6 { padding: 1.5rem; }
-        .p-8 { padding: 2rem; }
+        .p-8 { padding: 1.75rem 2rem; }
 
         .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
         .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
@@ -194,7 +212,7 @@
         .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
         .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
         .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
-        .py-16 { padding-top: 4rem; padding-bottom: 4rem; }
+        .py-16 { padding-top: 3.5rem; padding-bottom: 3.5rem; }
 
         .pt-2 { padding-top: 0.5rem; }
         .pt-3 { padding-top: 0.75rem; }
@@ -222,21 +240,22 @@
         .space-y-2 > * + * { margin-top: 0.5rem; }
         .space-y-3 > * + * { margin-top: 0.75rem; }
         .space-y-4 > * + * { margin-top: 1rem; }
+        .space-y-5 > * + * { margin-top: 1.25rem; }
         .space-y-6 > * + * { margin-top: 1.5rem; }
 
         .text-center { text-align: center; }
         .text-left { text-align: left; }
         .text-right { text-align: right; }
 
-        .text-\[9px\] { font-size: 9px; line-height: 12px; }
-        .text-\[10px\] { font-size: 10px; line-height: 14px; }
-        .text-\[11px\] { font-size: 11px; line-height: 15px; }
-        .text-xs { font-size: 0.75rem; line-height: 1rem; }
-        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-        .text-base { font-size: 1rem; line-height: 1.5rem; }
-        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
-        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
-        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .text-\[9px\] { font-size: 10px; line-height: 14px; }
+        .text-\[10px\] { font-size: 11px; line-height: 15px; }
+        .text-\[11px\] { font-size: 12.5px; line-height: 17px; }
+        .text-xs { font-size: 0.85rem; line-height: 1.25rem; }
+        .text-sm { font-size: 0.96rem; line-height: 1.45rem; }
+        .text-base { font-size: 1.08rem; line-height: 1.55rem; }
+        .text-lg { font-size: 1.24rem; line-height: 1.7rem; }
+        .text-xl { font-size: 1.42rem; line-height: 1.9rem; }
+        .text-2xl { font-size: 1.65rem; line-height: 2.15rem; }
 
         .font-normal { font-weight: 400; }
         .font-medium { font-weight: 500; }
@@ -245,25 +264,26 @@
         .font-extrabold { font-weight: 800; }
 
         .uppercase { text-transform: uppercase; }
-        .tracking-tight { letter-spacing: -0.025em; }
+        .tracking-tight { letter-spacing: -0.02em; }
         .tracking-wider { letter-spacing: 0.05em; }
-        .tracking-widest { letter-spacing: 0.1em; }
-        .leading-relaxed { line-height: 1.625; }
+        .tracking-widest { letter-spacing: 0.09em; }
+        .leading-relaxed { line-height: 1.65; }
         .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         .rounded { border-radius: 0.25rem; }
-        .rounded-md { border-radius: 0.375rem; }
-        .rounded-lg { border-radius: 0.5rem; }
+        .rounded-md { border-radius: 0.4rem; }
+        .rounded-lg { border-radius: 0.55rem; }
         .rounded-xl { border-radius: 0.75rem; }
-        .rounded-2xl { border-radius: 1rem; }
+        .rounded-2xl { border-radius: 0.95rem; }
         .rounded-full { border-radius: 9999px; }
 
-        .border { border: 1px solid #e2e8f0; }
-        .border-t { border-top: 1px solid #e2e8f0; }
-        .border-b { border-bottom: 1px solid #e2e8f0; }
-        .border-r { border-right: 1px solid #e2e8f0; }
-        .border-l { border-left: 1px solid #e2e8f0; }
+        .border { border: 1px solid var(--border-hairline); }
+        .border-t { border-top: 1px solid var(--border-hairline); }
+        .border-b { border-bottom: 1px solid var(--border-hairline); }
+        .border-r { border-right: 1px solid var(--border-hairline); }
+        .border-l { border-left: 1px solid var(--border-hairline); }
 
+        /* Original Indigo & Slate Palette Mapping */
         .border-slate-100 { border-color: #f1f5f9; }
         .border-slate-200 { border-color: #e2e8f0; }
         .border-slate-300 { border-color: #cbd5e1; }
@@ -292,7 +312,9 @@
         .bg-blue-50 { background-color: #eff6ff; }
         .bg-blue-600 { background-color: #2563eb; }
         .bg-purple-50 { background-color: #faf5ff; }
+        .bg-purple-100 { background-color: #f3e8ff; }
         .bg-purple-600 { background-color: #7c3aed; }
+        .bg-gradient-to-r { background: linear-gradient(90deg, #eef2ff 0%, #faf5ff 100%); }
 
         .text-white { color: #ffffff; }
         .text-slate-900 { color: #0f172a; }
@@ -304,17 +326,20 @@
         .text-slate-300 { color: #cbd5e1; }
         .text-indigo-600 { color: #4f46e5; }
         .text-indigo-700 { color: #4338ca; }
+        .text-indigo-500 { color: #6366f1; }
         .text-indigo-100 { color: #e0e7ff; }
         .text-emerald-500 { color: #10b981; }
         .text-emerald-600 { color: #059669; }
         .text-emerald-700 { color: #047857; }
         .text-rose-600 { color: #e11d48; }
         .text-rose-700 { color: #be123c; }
+        .text-blue-500 { color: #3b82f6; }
         .text-blue-600 { color: #2563eb; }
+        .text-purple-500 { color: #a855f7; }
         .text-purple-600 { color: #7c3aed; }
         .text-purple-700 { color: #6d28d9; }
 
-        .shadow-sm { box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05); }
+        .shadow-2xs, .shadow-sm { box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05); }
         .shadow-md { box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.1); }
         .shadow-lg { box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.1); }
         .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25); }
@@ -323,7 +348,7 @@
         .relative { position: relative; }
         .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
         .z-10 { z-index: 10; }
-        .z-50 { z-index: 50; }
+        .z-50 { z-index: 70; }
         .cursor-pointer { cursor: pointer; }
         .pointer-events-none { pointer-events: none; }
         .overflow-y-auto { overflow-y: auto; }
@@ -332,12 +357,44 @@
 
         .grid { display: grid; }
         .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
-        @media (min-width: 640px) {
+        @media (min-width: 680px) {
             .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
 
+        /* --- Components --- */
+        .brand-logo-box {
+            width: 2.15rem;
+            height: 2.15rem;
+            border-radius: 0.6rem;
+            background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
 
+        .status-pill-online {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 9999px;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #047857;
+            font-size: 10.5px;
+            font-weight: 600;
+        }
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background: #10b981;
+        }
 
         .dropzone-container {
             border: 2px dashed #c7d2fe;
@@ -346,7 +403,7 @@
             transition: all 0.2s ease;
             cursor: pointer;
             text-align: center;
-            padding: 1.25rem 1rem;
+            padding: 1.15rem 0.9rem;
         }
         .dropzone-container:hover, .dropzone-container.dragover {
             border-color: #6366f1;
@@ -357,7 +414,7 @@
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 0.65rem;
-            padding: 0.65rem 0.75rem;
+            padding: 0.6rem 0.75rem;
             transition: all 0.15s ease;
             display: flex;
             align-items: center;
@@ -370,11 +427,11 @@
         }
 
         .chat-bubble {
-            padding: 0.85rem 1.15rem;
-            border-radius: 1.1rem;
-            line-height: 1.6;
-            font-size: 0.92rem;
-            max-width: min(48rem, 88%);
+            padding: 0.9rem 1.15rem;
+            border-radius: 1rem;
+            line-height: 1.65;
+            font-size: 0.97rem;
+            max-width: min(48rem, 90%);
             word-break: break-word;
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
         }
@@ -390,10 +447,16 @@
             border-bottom-left-radius: 0.3rem;
         }
 
-        /* Workflow tabs */
+        /* Original Workflow Tabs */
+        #workflowTabs {
+            scrollbar-width: none;
+            background: #f8fafc;
+        }
+        #workflowTabs::-webkit-scrollbar { display: none; }
+
         .workflow-tab-btn {
             font-weight: 600;
-            font-size: 0.8rem;
+            font-size: 0.85rem;
             padding: 0.45rem 0.85rem;
             border-radius: 0.55rem;
             display: inline-flex;
@@ -437,23 +500,20 @@
             box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
         }
 
-        /* Unselected Tab Icon Colors */
         .tab-icon-chat { color: #64748b; stroke: #64748b; }
         .tab-icon-summary { color: #6366f1; stroke: #6366f1; }
         .tab-icon-risks { color: #e11d48; stroke: #e11d48; }
         .tab-icon-extract { color: #2563eb; stroke: #2563eb; }
         .tab-icon-compare { color: #7c3aed; stroke: #7c3aed; }
         .tab-icon-quiz { color: #059669; stroke: #059669; }
-
-        /* When any workflow tab is selected/active, its SVG icon turns crisp pure white */
         .workflow-tab-btn[class*="active-"] .svg-icon,
         .workflow-tab-btn[class*="active-"] svg {
             color: #ffffff !important;
             stroke: #ffffff !important;
         }
 
-        /* Buttons */
-        .btn-primary {
+        /* Original Indigo Buttons */
+        .btn-primary, .btn-indigo {
             background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
             color: #ffffff;
             font-weight: 600;
@@ -463,11 +523,11 @@
             transition: all 0.15s ease;
             cursor: pointer;
         }
-        .btn-primary:hover:not(:disabled) {
+        .btn-primary:hover:not(:disabled), .btn-indigo:hover:not(:disabled) {
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
         }
-        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary:disabled, .btn-indigo:disabled { opacity: 0.5; cursor: not-allowed; }
 
         .btn-secondary {
             background: #ffffff;
@@ -485,16 +545,64 @@
             color: #0f172a;
         }
 
+        /* Inputs & Selects Focus Polish */
+        input[type="text"], select, textarea {
+            color: #0f172a;
+            background-color: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        input[type="text"]::placeholder {
+            color: #94a3b8;
+        }
+        input[type="text"]:focus, select:focus, textarea:focus {
+            border-color: #4f46e5 !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        }
+
+        /* Hero Spotlight Badge */
+        .hero-glow-icon {
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 1rem;
+            background: #eef2ff;
+            border: 1px solid #e0e7ff;
+            color: #4f46e5;
+            box-shadow: 0 2px 10px rgba(79, 70, 229, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.9rem auto;
+        }
+
+        /* Copilot Bar */
+        .copilot-bar {
+            padding: 0.85rem 1rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+        }
+
+        .quick-pill {
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+        }
+        .quick-pill:hover {
+            border-color: #a5b4fc;
+            color: #4f46e5;
+            background: #eef2ff;
+        }
+
         /* Typing Wave Animation */
         @keyframes typingBounce {
-            0%, 80%, 100% {
-                transform: scale(0.65);
-                opacity: 0.35;
-            }
-            40% {
-                transform: scale(1.15) translateY(-3px);
-                opacity: 1;
-            }
+            0%, 80%, 100% { transform: scale(0.65); opacity: 0.35; }
+            40% { transform: scale(1.15) translateY(-3px); opacity: 1; }
         }
         .typing-dot {
             width: 7px;
@@ -514,9 +622,10 @@
             right: 1.25rem;
             z-index: 9999;
             min-width: 18rem;
-            max-width: 26rem;
+            max-width: min(26rem, calc(100vw - 2rem));
             background: #ffffff;
             border: 1px solid #e2e8f0;
+            color: #0f172a;
             border-radius: 0.75rem;
             padding: 0.85rem 1.1rem;
             box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
@@ -530,7 +639,7 @@
             display: inline-block;
             width: 1rem;
             height: 1rem;
-            stroke-width: 2;
+            stroke-width: 1.9;
             stroke: currentColor;
             fill: none;
             stroke-linecap: round;
@@ -539,8 +648,77 @@
             flex-shrink: 0;
         }
         .svg-icon-sm { width: 0.85rem; height: 0.85rem; }
-        .svg-icon-lg { width: 1.5rem; height: 1.5rem; }
-        .svg-icon-xl { width: 2.25rem; height: 2.25rem; }
+        .svg-icon-lg { width: 1.35rem; height: 1.35rem; }
+        .svg-icon-xl { width: 1.85rem; height: 1.85rem; }
+
+        /* --- Responsive Breakpoints (Tablet & Mobile) --- */
+        @media (max-width: 860px) {
+            .mobile-only-btn {
+                display: inline-flex !important;
+            }
+            aside {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                transform: translateX(-100%);
+                box-shadow: 0 16px 44px rgba(0, 0, 0, 0.65);
+            }
+            body.sidebar-open aside {
+                transform: translateX(0);
+            }
+            body.sidebar-open #sidebarBackdrop {
+                display: block;
+                opacity: 1;
+            }
+            #activeScopeHint {
+                display: none !important;
+            }
+            header.studio-header {
+                padding: 0.65rem 1rem !important;
+            }
+            nav#workflowTabs {
+                padding: 0.45rem 1rem !important;
+            }
+            #documentScopeBar {
+                padding: 0.45rem 1rem !important;
+            }
+            #messagesContainer {
+                padding: 1rem !important;
+            }
+            .chat-input-bar {
+                padding: 0.65rem 1rem !important;
+            }
+            .workflow-view.p-8 {
+                padding: 1.1rem 1rem !important;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .workflow-header-row {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 0.65rem !important;
+            }
+            .copilot-input-row {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+            .copilot-input-row button {
+                justify-content: center !important;
+            }
+            #activeDocumentSelect {
+                min-width: 0 !important;
+                width: 100% !important;
+            }
+            #documentScopeBar > div {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            .hide-xs {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -548,20 +726,28 @@
     <!-- Toast Notification Container -->
     <div id="notificationContainer" class="pointer-events-none"></div>
 
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop"></div>
+
     <!-- LEFT SIDEBAR -->
-    <aside>
-        <!-- App Brand Header -->
-        <div class="p-5 bg-indigo-600 text-white flex items-center justify-between shadow-sm flex-shrink-0" style="background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);">
-            <div class="flex items-center gap-3">
-                <div class="rounded-xl flex items-center justify-center text-white" style="width: 2.5rem; height: 2.5rem; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.25);">
-                    <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 0-4 4v1a4 4 0 0 0-2 3.46 4 4 0 0 0 1 3.54 4 4 0 0 0-1 3 4 4 0 0 0 4 4h4a4 4 0 0 0 4-4 4 4 0 0 0-1-3 4 4 0 0 0 1-3.54A4 4 0 0 0 16 7V6a4 4 0 0 0-4-4Z"></path></svg>
+    <aside id="appSidebar">
+        <!-- Brand Header -->
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="brand-logo-box">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 0-4 4v1a4 4 0 0 0-2 3.46 4 4 0 0 0 1 3.54 4 4 0 0 0-1 3 4 4 0 0 0 4 4h4a4 4 0 0 0 4-4 4 4 0 0 0-1-3 4 4 0 0 0 1-3.54A4 4 0 0 0 16 7V6a4 4 0 0 0-4-4Z"></path></svg>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold tracking-tight" style="margin: 0; line-height: 1.2;">DocuMind</h1>
-                    <p class="text-xs text-indigo-100 font-medium" style="margin: 0;">Anna OS Studio</p>
+                    <h1 class="text-sm font-bold tracking-tight text-slate-900" style="margin: 0;">DocuMind</h1>
+                    <p class="text-[11px] text-slate-400" style="margin: 0;">AI Document Copilot</p>
                 </div>
             </div>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style="background: rgba(255,255,255,0.2); color: #fff;">v2.1</span>
+            <div class="flex items-center gap-1.5">
+                <span class="status-pill-online"><span class="status-dot"></span>Online</span>
+                <button type="button" id="closeSidebarBtn" class="mobile-only-btn btn-secondary p-1.5 text-slate-400" aria-label="Close sidebar">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
         </div>
 
         <!-- Sidebar Body -->
@@ -570,50 +756,49 @@
             <!-- Upload Ingestion Card -->
             <div>
                 <div class="flex items-center justify-between mb-2">
-                    <h2 class="text-[11px] uppercase font-bold tracking-wider text-slate-500" style="margin: 0;">Document Ingestion</h2>
-                    <span class="text-[10px] font-semibold text-slate-400">PDF • Max 50MB</span>
+                    <h2 class="text-[10px] uppercase font-bold tracking-wider text-slate-400" style="margin: 0;">Document Ingestion</h2>
+                    <span class="text-[10px] text-emerald-500 font-semibold" style="font-family: monospace;">PDF · 50MB</span>
                 </div>
                 
                 <form id="ingestForm" class="space-y-2" style="margin: 0;">
                     <div class="dropzone-container" data-dropzone>
                         <input type="file" id="fileInput" name="file" accept="application/pdf,.pdf" style="display: none;">
                         
-                        <div class="flex items-center justify-center mx-auto mb-2 rounded-full bg-indigo-50 text-indigo-600" style="width: 2.5rem; height: 2.5rem;">
-                            <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M12 12v9"></path><path d="m16 16-4-4-4 4"></path></svg>
+                        <div class="flex items-center justify-center mx-auto mb-1.5 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-200" style="width: 2.25rem; height: 2.25rem;">
+                            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                         </div>
                         
-                        <p class="text-xs font-semibold text-slate-700" id="fileNameDisplay" style="margin: 0;">Choose a PDF or drag here</p>
-                        <p class="text-[11px] text-slate-400 mt-1" style="margin: 0;">Click anywhere to browse</p>
+                        <p class="text-xs font-semibold text-slate-800" id="fileNameDisplay" style="margin: 0;">Choose a PDF or drag here</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5" style="margin: 0;">Multi-file RAG indexing</p>
                     </div>
 
                     <div id="fileProgress" class="hidden py-1">
-                        <div class="w-full bg-slate-200 rounded-full" style="height: 6px; overflow: hidden;">
-                            <div id="fileProgressBar" class="bg-indigo-600" style="height: 6px; width: 0%; transition: width 0.3s ease;"></div>
+                        <div class="w-full bg-slate-200 rounded-full" style="height: 5px; overflow: hidden;">
+                            <div id="fileProgressBar" class="bg-emerald-600" style="height: 5px; width: 0%; transition: width 0.3s ease;"></div>
                         </div>
-                        <p class="text-[11px] text-slate-500 mt-1 text-center font-medium" id="fileProgressText" style="margin: 4px 0 0 0;">Uploading & indexing...</p>
+                        <p class="text-[11px] text-slate-400 mt-1 text-center" id="fileProgressText" style="margin: 4px 0 0 0;">Indexing chunks...</p>
                     </div>
 
-                    <button type="button" id="uploadActionBtn" class="w-full btn-primary py-2.5 px-3 text-xs flex items-center justify-center gap-2">
-                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                        <span>Upload & Index Document</span>
+                    <button type="button" id="uploadActionBtn" class="w-full btn-indigo py-2 px-3 text-xs flex items-center justify-center gap-1.5">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>Upload & Index PDF</span>
                     </button>
                 </form>
             </div>
 
             <!-- Uploaded Documents Knowledge Base -->
-            <div class="flex flex-col pt-2 border-t border-slate-100">
+            <div class="flex flex-col pt-3 border-t border-slate-200">
                 <div class="flex items-center justify-between mb-2">
-                    <h2 class="text-[11px] uppercase font-bold tracking-wider text-slate-500 flex items-center gap-1.5" style="margin: 0;">
-                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"></path></svg>
+                    <h2 class="text-[10px] uppercase font-bold tracking-wider text-slate-400 flex items-center gap-1.5" style="margin: 0;">
+                        <svg class="svg-icon svg-icon-sm text-indigo-600" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"></path></svg>
                         <span>Knowledge Base</span>
                     </h2>
-                    <span id="docCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100">0</span>
+                    <span id="docCountBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200" style="font-family: monospace;">0</span>
                 </div>
                 
-                <div id="documentsList" class="space-y-1.5 pr-1">
-                    <div class="text-center py-8 text-slate-400">
-                        <svg class="svg-icon svg-icon-xl" style="color: #cbd5e1; margin: 0 auto 0.5rem auto;" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                        <p class="text-xs" style="margin: 0;">No documents uploaded</p>
+                <div id="documentsList" class="space-y-1.5">
+                    <div class="text-center py-6 text-slate-400">
+                        <p class="text-xs" style="margin: 0;">No documents indexed yet</p>
                     </div>
                 </div>
             </div>
@@ -621,9 +806,9 @@
         </div>
 
         <!-- Sidebar Bottom Action -->
-        <div class="p-4 border-t border-slate-100 bg-slate-50 flex-shrink-0">
-            <button id="newConversationBtn" class="w-full btn-secondary py-2.5 px-3 text-xs flex items-center justify-center gap-2">
-                <svg class="svg-icon svg-icon-sm" style="color: #4f46e5;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <div class="p-3 border-t border-slate-200 flex-shrink-0">
+            <button id="newConversationBtn" class="w-full btn-secondary py-2 px-3 text-xs flex items-center justify-center gap-1.5">
+                <svg class="svg-icon svg-icon-sm text-emerald-500" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 <span>New Conversation</span>
             </button>
         </div>
@@ -632,43 +817,43 @@
     <!-- MAIN STUDIO WORKSPACE -->
     <main>
         <!-- Studio Header -->
-        <header class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between flex-shrink-0">
-            <div class="flex items-center gap-3">
-                <div class="rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shadow-sm" style="width: 2.25rem; height: 2.25rem;">
-                    <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path></svg>
-                </div>
-                <div>
+        <header class="studio-header bg-white border-b border-slate-200 px-6 py-2.5 flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" id="mobileSidebarToggle" class="mobile-only-btn btn-secondary p-1.5 text-slate-300" aria-label="Toggle files drawer">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <h2 class="text-lg font-bold text-slate-900 tracking-tight" style="margin: 0;">DocuMind Studio</h2>
-                        <span class="text-[10px] uppercase font-extrabold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">AI-Native</span>
+                        <h2 class="text-base font-bold text-slate-900 tracking-tight truncate" style="margin: 0;">DocuMind Studio</h2>
+                        <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-600 hide-xs">v2.1</span>
                     </div>
-                    <p class="text-xs text-slate-500 font-medium" id="chatStatus" style="margin: 0;">Upload a PDF to unlock deep reasoning workflows</p>
+                    <p class="text-[11px] text-slate-400 truncate" id="chatStatus" style="margin: 0;">Upload a PDF to unlock deep reasoning workflows</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2 flex-shrink-0">
                 <!-- Grounding Confidence Badge -->
-                <div id="groundingBadge" class="hidden items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold shadow-sm">
-                    <svg class="svg-icon svg-icon-sm" style="color: #10b981;" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <div id="groundingBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     <span id="groundingScoreText">98% Grounded</span>
                 </div>
 
                 <!-- Export Report Action -->
-                <button type="button" id="exportReportBtn" class="btn-secondary px-3.5 py-1.5 text-xs flex items-center gap-1.5">
-                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    <span>Export Report</span>
+                <button type="button" id="exportReportBtn" class="btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <svg class="svg-icon svg-icon-sm text-indigo-600" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span class="hide-xs">Export Brief</span>
                 </button>
             </div>
         </header>
 
         <!-- Workflow Navigation Bar -->
-        <nav id="workflowTabs" class="flex items-center gap-1 px-6 py-2 border-b border-slate-200 bg-slate-50 overflow-x-auto flex-shrink-0">
+        <nav id="workflowTabs" class="flex items-center gap-1.5 px-6 py-2 border-b border-slate-200 overflow-x-auto flex-shrink-0">
             <button type="button" data-tab="chat" class="workflow-tab-btn active-chat">
                 <svg class="svg-icon svg-icon-sm tab-icon-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                 <span>Chat & Q&A</span>
             </button>
             <button type="button" data-tab="summary" class="workflow-tab-btn">
-                <svg class="svg-icon svg-icon-sm tab-icon-summary" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                <svg class="svg-icon svg-icon-sm tab-icon-summary" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                 <span>Executive Brief</span>
             </button>
             <button type="button" data-tab="risks" class="workflow-tab-btn">
@@ -676,7 +861,7 @@
                 <span>Risk Audit</span>
             </button>
             <button type="button" data-tab="extract" class="workflow-tab-btn">
-                <svg class="svg-icon svg-icon-sm tab-icon-extract" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path><path d="M9 3v18"></path><path d="M15 3v18"></path></svg>
+                <svg class="svg-icon svg-icon-sm tab-icon-extract" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M9 3v18"></path></svg>
                 <span>Data & Metrics</span>
             </button>
             <button type="button" data-tab="compare" class="workflow-tab-btn">
@@ -691,38 +876,35 @@
 
         <!-- Target Document Scope Selector Bar -->
         <div id="documentScopeBar" class="px-6 py-2 bg-white border-b border-slate-200 flex items-center justify-between flex-shrink-0">
-            <div class="flex items-center gap-2.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                    <svg class="svg-icon svg-icon-sm" style="color: #4f46e5;" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                    <span>Active Target Scope:</span>
-                </span>
-                <select id="activeDocumentSelect" class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-800" style="outline: none; min-width: 260px;">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 flex-shrink-0">Active Scope</span>
+                <select id="activeDocumentSelect" class="text-xs px-2.5 py-1 rounded-md border border-slate-300 font-medium text-slate-900" style="outline: none; min-width: 220px; max-width: 100%;">
                     <option value="">No documents uploaded</option>
                 </select>
-                <span id="activeScopeBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold">No files</span>
+                <span id="activeScopeBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold flex-shrink-0">No files</span>
             </div>
-            <span id="activeScopeHint" class="text-[11px] text-slate-500 font-medium">Tip: Click any document on the left or use this selector to switch between a single file or all files.</span>
+            <span id="activeScopeHint" class="text-[11px] text-slate-400">Click any document in the sidebar or select here to target</span>
         </div>
 
         <!-- VIEW 1: Chat & Q&A -->
-        <div id="chatView" class="workflow-view flex-1 flex flex-col min-h-0 bg-slate-50">
+        <div id="chatView" class="workflow-view flex-1 flex flex-col min-h-0">
             <div id="messagesContainer" class="flex-1 overflow-y-auto px-8 py-6 space-y-4">
-                <div class="text-center py-16">
-                    <div class="flex items-center justify-center mx-auto mb-4 rounded-2xl bg-indigo-50 text-indigo-500 border border-indigo-100 shadow-sm" style="width: 4rem; height: 4rem;">
-                        <svg class="svg-icon svg-icon-xl" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path></svg>
+                <div class="text-center py-16 max-w-lg mx-auto">
+                    <div class="hero-glow-icon">
+                        <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path></svg>
                     </div>
-                    <h3 class="text-base font-bold text-slate-800" style="margin: 0 0 0.25rem 0;">Welcome to DocuMind Studio</h3>
-                    <p class="text-xs text-slate-500 max-w-sm mx-auto" style="margin: 0 auto;">Upload a PDF document on the left, then ask questions with verified source citations or trigger deep workflows above.</p>
+                    <h3 class="text-xl font-bold text-slate-900 tracking-tight" style="margin: 0 0 0.4rem 0;">Ask DocuMind AI Copilot</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed" style="margin: 0 auto;">Real-time document intelligence grounded in your uploaded PDFs. Every response arrives with grouped, verifiable source citations or powers one-click deep workflows above.</p>
                 </div>
             </div>
 
             <!-- Chat Input Bar -->
-            <div class="bg-white border-t border-slate-200 px-8 py-3.5 flex-shrink-0">
-                <form id="queryForm" class="flex gap-3 max-w-4xl mx-auto" style="margin: 0 auto;">
+            <div class="chat-input-bar bg-white border-t border-slate-200 px-8 py-3 flex-shrink-0">
+                <form id="queryForm" class="flex gap-2.5 max-w-4xl mx-auto" style="margin: 0 auto;">
                     <input 
                         type="text" 
                         id="queryInput" 
-                        placeholder="Ask a question about your uploaded documents..." 
+                        placeholder="Ask DocuMind anything about your uploaded documents..." 
                         class="flex-1 px-4 py-2.5 text-sm border border-slate-300 rounded-lg"
                         style="outline: none;"
                         disabled
@@ -730,286 +912,270 @@
                     <button 
                         type="submit" 
                         id="submitBtn" 
-                        class="btn-primary px-5 py-2.5 text-xs flex items-center gap-2"
+                        class="btn-primary px-5 py-2.5 text-xs flex items-center gap-1.5 flex-shrink-0"
                         disabled
                     >
                         <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        <span>Ask AI</span>
+                        <span>Send</span>
                     </button>
                 </form>
             </div>
         </div>
 
         <!-- VIEW 2: Executive Briefing -->
-        <div id="summaryView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
-                        <svg class="svg-icon" style="color: #4f46e5;" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                        <span>Executive Briefing & Strategic Takeaways</span>
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5" style="margin: 0;">Synthesizes the core thesis, key findings, critical decisions, timeline, and actionable next steps.</p>
-                </div>
-                <button type="button" id="runSummaryBtn" class="btn-primary px-4 py-2 text-xs flex items-center gap-2">
-                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path></svg>
-                    <span>Generate Briefing</span>
-                </button>
-            </div>
-
-            <!-- AI Copilot Focus & Follow-up Bar -->
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <div class="flex items-center gap-2">
-                    <input type="text" id="summaryPromptInput" placeholder="Custom focus or follow-up (e.g., 'Focus on financial deliverables & Q4 milestones' or 'Add technical action items')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
-                    <button type="button" id="refineSummaryBtn" class="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5">
-                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        <span>Apply / Refine</span>
+        <div id="summaryView" class="workflow-view hidden flex-1 overflow-y-auto p-8">
+            <div class="max-w-4xl mx-auto space-y-5">
+                <div class="workflow-header-row flex items-center justify-between pb-3.5 border-b border-slate-200">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 tracking-tight" style="margin: 0;">Executive Briefing</h3>
+                        <p class="text-xs text-slate-400 mt-0.5" style="margin: 0;">Synthesizes core thesis, key findings, critical decisions, timeline, and action items.</p>
+                    </div>
+                    <button type="button" id="runSummaryBtn" class="btn-indigo px-4 py-2 text-xs flex items-center gap-1.5 flex-shrink-0">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path></svg>
+                        <span>Generate Brief</span>
                     </button>
                 </div>
-                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
-                    <span class="text-slate-400 font-semibold">Try:</span>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="summaryPromptInput" data-quick-prompt="Focus on financial budgets, timelines, and key obligations">Focus on budgets & timelines</button>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="summaryPromptInput" data-quick-prompt="Rewrite the executive summary for a C-level technical audience and add 3 engineering action items">Tailor for technical leadership</button>
-                </div>
-            </div>
 
-            <div id="summaryContent" class="space-y-6">
-                <div class="text-center py-16 text-slate-400">
-                    <p class="text-sm font-semibold text-slate-700">Ready to synthesize executive brief</p>
-                    <p class="text-xs text-slate-400 mt-1">Click "Generate Briefing" for an instant one-click overview, or specify a custom focus above and click "Apply / Refine".</p>
+                <!-- AI Copilot Focus & Follow-up Bar -->
+                <div class="copilot-bar space-y-2.5">
+                    <div class="copilot-input-row flex items-center gap-2">
+                        <input type="text" id="summaryPromptInput" placeholder="Custom focus or follow-up instruction (e.g., 'Focus on financial deliverables & Q4 milestones')..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" style="outline: none;">
+                        <button type="button" id="refineSummaryBtn" class="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 flex-shrink-0">
+                            <span>Apply / Refine</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                        <span class="text-slate-400 font-semibold">Try:</span>
+                        <button type="button" class="quick-pill" data-target-input="summaryPromptInput" data-quick-prompt="Focus on financial budgets, timelines, and key obligations">Budgets & timelines</button>
+                        <button type="button" class="quick-pill" data-target-input="summaryPromptInput" data-quick-prompt="Rewrite the executive summary for a C-level technical audience and add 3 engineering action items">Technical leadership brief</button>
+                    </div>
+                </div>
+
+                <div id="summaryContent" class="space-y-5">
+                    <div class="text-center py-16 text-slate-400">
+                        <p class="text-sm font-semibold text-slate-800" style="margin: 0;">Ready to synthesize executive briefing</p>
+                        <p class="text-xs text-slate-400 mt-1" style="margin: 0.25rem 0 0 0;">Click "Generate Brief" or set custom focus instructions above.</p>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- VIEW 3: Risk Audit -->
-        <div id="risksView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
-                        <svg class="svg-icon" style="color: #e11d48;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                        <span>Risk & Compliance Severity Matrix</span>
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5" style="margin: 0;">Audits contractual liabilities, non-standard terms, strict deadlines, and missing protections.</p>
-                </div>
-                <button type="button" id="runRiskAuditBtn" class="px-4 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg flex items-center gap-2" style="border: none; cursor: pointer;">
-                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <span>Audit Document</span>
-                </button>
-            </div>
-
-            <!-- AI Copilot Focus & Follow-up Bar -->
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <div class="flex items-center gap-2">
-                    <input type="text" id="risksPromptInput" placeholder="Custom risk focus or follow-up (e.g., 'Focus on IP indemnification & termination' or 'Provide concrete redline wording for Risk #1')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
-                    <button type="button" id="refineRiskBtn" class="px-3.5 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
-                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        <span>Apply / Refine</span>
+        <div id="risksView" class="workflow-view hidden flex-1 overflow-y-auto p-8">
+            <div class="max-w-4xl mx-auto space-y-5">
+                <div class="workflow-header-row flex items-center justify-between pb-3.5 border-b border-slate-200">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 tracking-tight" style="margin: 0;">Risk & Compliance Audit</h3>
+                        <p class="text-xs text-slate-400 mt-0.5" style="margin: 0;">Audits contractual liabilities, non-standard terms, strict deadlines, and missing protections.</p>
+                    </div>
+                    <button type="button" id="runRiskAuditBtn" class="px-4 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 flex-shrink-0" style="border: 1px solid rgba(251, 113, 133, 0.4); box-shadow: 0 4px 14px rgba(244, 63, 94, 0.28); cursor: pointer;">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <span>Run Risk Audit</span>
                     </button>
                 </div>
-                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
-                    <span class="text-slate-400 font-semibold">Try:</span>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="risksPromptInput" data-quick-prompt="Focus strictly on liability caps, indemnification, and termination penalties">Liability & termination focus</button>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="risksPromptInput" data-quick-prompt="Make the mitigation recommendations concrete contract redline clauses">Draft redline mitigations</button>
-                </div>
-            </div>
 
-            <div id="riskAuditContent" class="space-y-6">
-                <div class="text-center py-16 text-slate-400">
-                    <p class="text-sm font-semibold text-slate-700">Contractual & Operational Risk Auditor</p>
-                    <p class="text-xs text-slate-400 mt-1">Click "Audit Document" to scan for high-risk clauses, or enter custom compliance criteria above.</p>
+                <!-- AI Copilot Focus & Follow-up Bar -->
+                <div class="copilot-bar space-y-2.5">
+                    <div class="copilot-input-row flex items-center gap-2">
+                        <input type="text" id="risksPromptInput" placeholder="Custom risk focus or follow-up (e.g., 'Focus on IP indemnification & termination' or 'Draft redline wording for Risk #1')..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" style="outline: none;">
+                        <button type="button" id="refineRiskBtn" class="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 flex-shrink-0">
+                            <span>Apply / Refine</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                        <span class="text-slate-400 font-semibold">Try:</span>
+                        <button type="button" class="quick-pill" data-target-input="risksPromptInput" data-quick-prompt="Focus strictly on liability caps, indemnification, and termination penalties">Liability & termination</button>
+                        <button type="button" class="quick-pill" data-target-input="risksPromptInput" data-quick-prompt="Make the mitigation recommendations concrete contract redline clauses">Draft redline mitigations</button>
+                    </div>
+                </div>
+
+                <div id="riskAuditContent" class="space-y-5">
+                    <div class="text-center py-16 text-slate-400">
+                        <p class="text-sm font-semibold text-slate-800" style="margin: 0;">Ready to audit risks & compliance</p>
+                        <p class="text-xs text-slate-400 mt-1" style="margin: 0.25rem 0 0 0;">Click "Run Risk Audit" to scan for exposure and missing clauses.</p>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- VIEW 4: Data & Metrics Extraction -->
-        <div id="extractView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
-                        <svg class="svg-icon" style="color: #2563eb;" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path><path d="M9 3v18"></path><path d="M15 3v18"></path></svg>
-                        <span>Quantitative Data & Entity Extraction</span>
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5" style="margin: 0;">Deconstructs unstructured text into structured financial figures, dates, and operational metrics.</p>
+        <div id="extractView" class="workflow-view hidden flex-1 overflow-y-auto p-8">
+            <div class="max-w-4xl mx-auto space-y-5">
+                <div class="workflow-header-row flex items-center justify-between pb-3.5 border-b border-slate-200">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 tracking-tight" style="margin: 0;">Data & Metrics Extraction</h3>
+                        <p class="text-xs text-slate-400 mt-0.5" style="margin: 0;">Extracts structured financial figures, dates, KPIs, and entities into an exportable table.</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button type="button" id="copyDataCsvBtn" class="hidden btn-secondary px-3 py-2 text-xs flex items-center gap-1.5">
+                            <span>Copy CSV</span>
+                        </button>
+                        <button type="button" id="runExtractBtn" class="px-4 py-2 bg-blue-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: 1px solid rgba(56, 189, 248, 0.4); box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28); cursor: pointer;">
+                            <span>Extract Data</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" id="copyDataCsvBtn" class="hidden btn-secondary px-3 py-2 text-xs flex items-center gap-1.5">
-                        <span>Copy CSV</span>
-                    </button>
-                    <button type="button" id="runExtractBtn" class="px-4 py-2 bg-blue-600 text-white font-semibold text-xs rounded-lg flex items-center gap-2" style="border: none; cursor: pointer;">
-                        <span>Extract Data</span>
-                    </button>
-                </div>
-            </div>
 
-            <!-- AI Copilot Focus & Follow-up Bar -->
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <div class="flex items-center gap-2">
-                    <input type="text" id="extractPromptInput" placeholder="Custom extraction prompt or follow-up (e.g., 'Only extract monetary values and payment deadlines' or 'Add SLA percentages')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
-                    <button type="button" id="refineExtractBtn" class="px-3.5 py-2 bg-blue-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
-                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        <span>Apply / Refine</span>
-                    </button>
+                <!-- AI Copilot Focus & Follow-up Bar -->
+                <div class="copilot-bar space-y-2.5">
+                    <div class="copilot-input-row flex items-center gap-2">
+                        <input type="text" id="extractPromptInput" placeholder="Custom extraction prompt or follow-up (e.g., 'Only extract monetary values and payment deadlines')..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" style="outline: none;">
+                        <button type="button" id="refineExtractBtn" class="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 flex-shrink-0">
+                            <span>Apply / Refine</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                        <span class="text-slate-400 font-semibold">Try:</span>
+                        <button type="button" class="quick-pill" data-target-input="extractPromptInput" data-quick-prompt="Only extract financial figures, costs, and payment deadlines">Financial figures & deadlines</button>
+                        <button type="button" class="quick-pill" data-target-input="extractPromptInput" data-quick-prompt="Extract all technical KPIs, percentages, and performance benchmarks">Technical KPIs & benchmarks</button>
+                    </div>
                 </div>
-                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
-                    <span class="text-slate-400 font-semibold">Try:</span>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="extractPromptInput" data-quick-prompt="Only extract financial figures, costs, and payment deadlines">Financial figures & deadlines only</button>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="extractPromptInput" data-quick-prompt="Extract all technical KPIs, percentages, and performance benchmarks">Technical KPIs & benchmarks</button>
-                </div>
-            </div>
 
-            <div id="extractContent" class="space-y-6">
-                <div class="text-center py-16 text-slate-400">
-                    <p class="text-sm font-semibold text-slate-700">Structured Data Extractor</p>
-                    <p class="text-xs text-slate-400 mt-1">Click "Extract Data" to pull financial figures, deadlines, and key numbers into a clean table.</p>
+                <div id="extractContent" class="space-y-5">
+                    <div class="text-center py-16 text-slate-400">
+                        <p class="text-sm font-semibold text-slate-800" style="margin: 0;">Ready to extract structured metrics</p>
+                        <p class="text-xs text-slate-400 mt-1" style="margin: 0.25rem 0 0 0;">Click "Extract Data" to compile numbers, dates, and entities.</p>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- VIEW 5: Multi-Document Comparison -->
-        <div id="compareView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
-                        <svg class="svg-icon" style="color: #7c3aed;" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                        <span>Cross-Document Comparative Matrix</span>
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5" style="margin: 0;">Side-by-side delta analysis to pinpoint contradictions, modified terms, and consensus between documents.</p>
-                </div>
-                <button type="button" id="runCompareBtn" class="px-4 py-2 bg-purple-600 text-white font-semibold text-xs rounded-lg flex items-center gap-2" style="border: none; cursor: pointer;">
-                    <span>Compare Documents</span>
-                </button>
-            </div>
-
-            <!-- Document Selectors Card -->
-            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                        <span class="rounded-full bg-purple-100 text-purple-700 text-[10px] flex items-center justify-center font-bold" style="width: 1.25rem; height: 1.25rem;">A</span>
-                        <span>Base Document</span>
-                    </label>
-                    <select id="compareDoc1" class="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800" style="outline: none;"></select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                        <span class="rounded-full bg-purple-100 text-purple-700 text-[10px] flex items-center justify-center font-bold" style="width: 1.25rem; height: 1.25rem;">B</span>
-                        <span>Comparison Document</span>
-                    </label>
-                    <select id="compareDoc2" class="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-800" style="outline: none;"></select>
-                </div>
-            </div>
-
-            <!-- AI Copilot Focus & Follow-up Bar -->
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <div class="flex items-center gap-2">
-                    <input type="text" id="comparePromptInput" placeholder="Custom comparison focus or follow-up (e.g., 'Focus on pricing & SLA differences' or 'Explain the underlying reasoning behind discrepancy #1')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
-                    <button type="button" id="refineCompareBtn" class="px-3.5 py-2 bg-purple-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
-                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        <span>Apply / Refine</span>
+        <div id="compareView" class="workflow-view hidden flex-1 overflow-y-auto p-8">
+            <div class="max-w-4xl mx-auto space-y-5">
+                <div class="workflow-header-row flex items-center justify-between pb-3.5 border-b border-slate-200">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 tracking-tight" style="margin: 0;">Document Comparison Matrix</h3>
+                        <p class="text-xs text-slate-400 mt-0.5" style="margin: 0;">Side-by-side delta analysis to pinpoint contradictions, modified terms, and consensus.</p>
+                    </div>
+                    <button type="button" id="runCompareBtn" class="px-4 py-2 bg-purple-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 flex-shrink-0" style="border: 1px solid rgba(192, 132, 252, 0.4); box-shadow: 0 4px 14px rgba(168, 85, 247, 0.28); cursor: pointer;">
+                        <span>Compare Documents</span>
                     </button>
                 </div>
-                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
-                    <span class="text-slate-400 font-semibold">Try:</span>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="comparePromptInput" data-quick-prompt="Focus comparison on financial terms, deadlines, and liability caps">Compare commercial & legal terms</button>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="comparePromptInput" data-quick-prompt="Explain the underlying reasoning and risk impact behind the top contradictions">Explain reasoning behind discrepancies</button>
-                </div>
-            </div>
 
-            <div id="compareContent" class="space-y-6">
-                <div class="text-center py-16 text-slate-400">
-                    <p class="text-sm font-semibold text-slate-700">Side-by-Side Delta Comparison</p>
-                    <p class="text-xs text-slate-400 mt-1">Select two documents above and click "Compare Documents" to generate the delta matrix.</p>
+                <!-- Document Selectors Card -->
+                <div class="p-4 bg-white rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Document A (Baseline)</label>
+                        <select id="compareDoc1" class="w-full text-xs p-2.5 rounded-lg border border-slate-300 font-medium text-slate-900" style="outline: none;"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Document B (Comparison)</label>
+                        <select id="compareDoc2" class="w-full text-xs p-2.5 rounded-lg border border-slate-300 font-medium text-slate-900" style="outline: none;"></select>
+                    </div>
+                </div>
+
+                <!-- AI Copilot Focus & Follow-up Bar -->
+                <div class="copilot-bar space-y-2.5">
+                    <div class="copilot-input-row flex items-center gap-2">
+                        <input type="text" id="comparePromptInput" placeholder="Custom comparison focus or follow-up (e.g., 'Explain the underlying reasoning behind discrepancy #1')..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" style="outline: none;">
+                        <button type="button" id="refineCompareBtn" class="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 flex-shrink-0">
+                            <span>Apply / Refine</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                        <span class="text-slate-400 font-semibold">Try:</span>
+                        <button type="button" class="quick-pill" data-target-input="comparePromptInput" data-quick-prompt="Focus comparison on financial terms, deadlines, and liability caps">Commercial & legal terms</button>
+                        <button type="button" class="quick-pill" data-target-input="comparePromptInput" data-quick-prompt="Explain the underlying reasoning and risk impact behind the top contradictions">Explain discrepancy reasoning</button>
+                    </div>
+                </div>
+
+                <div id="compareContent" class="space-y-5">
+                    <div class="text-center py-16 text-slate-400">
+                        <p class="text-sm font-semibold text-slate-800" style="margin: 0;">Ready for side-by-side comparison</p>
+                        <p class="text-xs text-slate-400 mt-1" style="margin: 0.25rem 0 0 0;">Select two documents above and click "Compare Documents".</p>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- VIEW 6: Interactive Knowledge Quiz -->
-        <div id="quizView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
-                        <svg class="svg-icon" style="color: #059669;" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                        <span>Interactive Knowledge Quiz & Assessment</span>
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5" style="margin: 0;">Generates testable comprehension checks grounded strictly in your document with instant feedback.</p>
-                </div>
-                <div class="flex items-center gap-3">
-                    <div id="quizScoreBadge" class="hidden px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shadow-sm">
-                        Score: 0/0
+        <div id="quizView" class="workflow-view hidden flex-1 overflow-y-auto p-8">
+            <div class="max-w-4xl mx-auto space-y-5">
+                <div class="workflow-header-row flex items-center justify-between pb-3.5 border-b border-slate-200">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 tracking-tight" style="margin: 0;">Knowledge Quiz & Retention</h3>
+                        <p class="text-xs text-slate-400 mt-0.5" style="margin: 0;">Cited comprehension questions grounded strictly in your selected documents.</p>
                     </div>
-                    <button type="button" id="runQuizBtn" class="px-4 py-2 bg-emerald-600 text-white font-semibold text-xs rounded-lg flex items-center gap-2" style="border: none; cursor: pointer;">
-                        <span>Generate Quiz</span>
-                    </button>
+                    <div class="flex items-center gap-2.5 flex-shrink-0">
+                        <div id="quizScoreBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                            Score: 0/0
+                        </div>
+                        <button type="button" id="runQuizBtn" class="btn-primary px-4 py-2 text-xs flex items-center gap-1.5">
+                            <span>Generate Quiz</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <!-- AI Copilot Focus & Follow-up Bar -->
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <div class="flex items-center gap-2">
-                    <input type="text" id="quizPromptInput" placeholder="Custom quiz prompt or follow-up (e.g., 'Only test me on Chapter 3 with medium-difficulty scenario questions' or 'Replace question #2')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
-                    <button type="button" id="refineQuizBtn" class="px-3.5 py-2 bg-emerald-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
-                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        <span>Apply / Refine</span>
-                    </button>
+                <!-- AI Copilot Focus & Follow-up Bar -->
+                <div class="copilot-bar space-y-2.5">
+                    <div class="copilot-input-row flex items-center gap-2">
+                        <input type="text" id="quizPromptInput" placeholder="Custom quiz prompt or follow-up (e.g., 'Only test me on Chapter 3 with medium scenario questions' or 'Replace question #2')..." class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-lg" style="outline: none;">
+                        <button type="button" id="refineQuizBtn" class="btn-indigo px-3.5 py-2 text-xs flex items-center gap-1.5 flex-shrink-0">
+                            <span>Apply / Refine</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                        <span class="text-slate-400 font-semibold">Try:</span>
+                        <button type="button" class="quick-pill" data-target-input="quizPromptInput" data-quick-prompt="Focus on scenario-based applied questions at medium-to-hard difficulty">Medium-hard scenario questions</button>
+                        <button type="button" class="quick-pill" data-target-input="quizPromptInput" data-quick-prompt="Replace question #2 with a harder scenario-based multiple-choice question">Replace question #2</button>
+                    </div>
                 </div>
-                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
-                    <span class="text-slate-400 font-semibold">Try:</span>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="quizPromptInput" data-quick-prompt="Focus on scenario-based applied questions at medium-to-hard difficulty">Medium-hard scenario questions</button>
-                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="quizPromptInput" data-quick-prompt="Replace question #2 with a harder scenario-based multiple-choice question">Replace question #2</button>
-                </div>
-            </div>
 
-            <div id="quizContent" class="space-y-6">
-                <div class="text-center py-16 text-slate-400">
-                    <p class="text-sm font-semibold text-slate-700">Knowledge Verification Engine</p>
-                    <p class="text-xs text-slate-400 mt-1">Click "Generate Quiz" for a one-click assessment, or enter custom chapter/difficulty instructions above.</p>
+                <div id="quizContent" class="space-y-5">
+                    <div class="text-center py-16 text-slate-400">
+                        <p class="text-sm font-semibold text-slate-800" style="margin: 0;">Ready to generate assessment</p>
+                        <p class="text-xs text-slate-400 mt-1" style="margin: 0.25rem 0 0 0;">Click "Generate Quiz" or specify custom chapter/difficulty requirements above.</p>
+                    </div>
                 </div>
             </div>
         </div>
     </main>
 
     <!-- IN-APP EVIDENCE INSPECTOR MODAL -->
-    <div id="evidenceModal" class="fixed inset-0 flex items-center justify-center z-50 hidden p-4" style="background: rgba(15, 23, 42, 0.6);">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-bold text-slate-900" style="margin: 0;">Verified Evidence Excerpt</h3>
-                <button type="button" id="closeEvidenceBtn" class="text-slate-400 hover:text-slate-600 cursor-pointer" style="background: none; border: none; font-size: 1.25rem;">×</button>
+    <div id="evidenceModal" class="fixed inset-0 flex items-center justify-center z-50 hidden p-4" style="background: rgba(4, 7, 15, 0.72); backdrop-filter: blur(4px);">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 border border-slate-200 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <h3 class="text-sm font-bold text-slate-900" style="margin: 0;">Verified Source Excerpts</h3>
+                <button type="button" id="closeEvidenceBtn" class="text-slate-400 hover:text-slate-800 cursor-pointer" style="background: none; border: none; font-size: 1.2rem;">×</button>
             </div>
             <div>
-                <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
-                    <span id="evidenceSourceFile" class="font-semibold text-slate-700"></span>
-                    <span id="evidenceScoreBadge" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 font-semibold border border-indigo-100">High Relevance</span>
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span id="evidenceSourceFile" class="font-semibold text-slate-900"></span>
+                    <span id="evidenceScoreBadge" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">Grounded</span>
                 </div>
-                <div id="evidenceSnippet" class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed overflow-y-auto" style="max-height: 15rem; white-space: pre-wrap; font-family: monospace;"></div>
+                <div id="evidenceSnippet" class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed overflow-y-auto" style="max-height: 16rem; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"></div>
             </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" id="copyEvidenceBtn" class="btn-secondary px-4 py-2 text-xs">Copy Text</button>
-                <button type="button" id="dismissEvidenceBtn" class="btn-primary px-4 py-2 text-xs">Done</button>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" id="copyEvidenceBtn" class="btn-secondary px-3.5 py-1.5 text-xs">Copy Text</button>
+                <button type="button" id="dismissEvidenceBtn" class="btn-primary px-3.5 py-1.5 text-xs">Done</button>
             </div>
         </div>
     </div>
 
     <!-- IN-APP EXPORT REPORT MODAL -->
-    <div id="exportModal" class="fixed inset-0 flex items-center justify-center z-50 hidden p-4" style="background: rgba(15, 23, 42, 0.6);">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-bold text-slate-900" style="margin: 0;">Export Executive Briefing Report</h3>
-                <button type="button" id="closeExportBtn" class="text-slate-400 hover:text-slate-600 cursor-pointer" style="background: none; border: none; font-size: 1.25rem;">×</button>
+    <div id="exportModal" class="fixed inset-0 flex items-center justify-center z-50 hidden p-4" style="background: rgba(4, 7, 15, 0.72); backdrop-filter: blur(4px);">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-5 border border-slate-200 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <h3 class="text-sm font-bold text-slate-900" style="margin: 0;">Export Briefing Report</h3>
+                <button type="button" id="closeExportBtn" class="text-slate-400 hover:text-slate-800 cursor-pointer" style="background: none; border: none; font-size: 1.2rem;">×</button>
             </div>
-            <p class="text-xs text-slate-500" style="margin: 0;">Formatted in clean Markdown, ready to paste into documents, emails, or reports.</p>
-            <textarea id="exportReportText" readonly class="w-full p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-800" style="height: 18rem; font-family: monospace; outline: none;"></textarea>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" id="copyReportBtn" class="btn-primary px-4 py-2 text-xs">Copy to Clipboard</button>
+            <p class="text-xs text-slate-400" style="margin: 0;">Formatted in clean Markdown, ready to paste into docs or notes.</p>
+            <textarea id="exportReportText" readonly class="w-full p-3.5 rounded-xl border border-slate-300 text-xs text-slate-900" style="height: 17rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; outline: none;"></textarea>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" id="copyReportBtn" class="btn-primary px-3.5 py-1.5 text-xs">Copy Markdown</button>
             </div>
         </div>
     </div>
 
     <!-- IN-APP DELETE CONFIRMATION MODAL -->
-    <div id="deleteModal" class="fixed inset-0 flex items-center justify-center z-50 hidden p-4" style="background: rgba(15, 23, 42, 0.6);">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
-            <h3 class="text-base font-bold text-slate-800 mb-2" style="margin-top: 0;">Delete Document?</h3>
-            <p class="text-xs text-slate-600 mb-5 leading-relaxed" id="deleteModalText">Are you sure you want to delete this document? This will remove all associated vector embeddings from the knowledge base.</p>
-            <div class="flex justify-end gap-2.5">
-                <button id="cancelDeleteBtn" type="button" class="btn-secondary px-4 py-2 text-xs">Cancel</button>
-                <button id="confirmDeleteBtn" type="button" class="px-4 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg" style="border: none; cursor: pointer;">Delete</button>
+    <div id="deleteModal" class="fixed inset-0 flex items-center justify-center z-50 hidden p-4" style="background: rgba(4, 7, 15, 0.72); backdrop-filter: blur(4px);">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900 mb-1.5" style="margin-top: 0;">Remove Document?</h3>
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed" id="deleteModalText">This removes the document and its indexed chunks from your workspace.</p>
+            <div class="flex justify-end gap-2">
+                <button id="cancelDeleteBtn" type="button" class="btn-secondary px-3.5 py-1.5 text-xs">Cancel</button>
+                <button id="confirmDeleteBtn" type="button" class="px-3.5 py-1.5 bg-rose-600 text-white font-semibold text-xs rounded-lg" style="border: 1px solid rgba(251, 113, 133, 0.4); cursor: pointer;">Remove</button>
             </div>
         </div>
     </div>
@@ -1017,4 +1183,3 @@
     <script type="module" src="app.js"></script>
 </body>
 </html>
-

@@ -8,7 +8,7 @@ import pytesseract
 from PIL import Image
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request, Depends, Header
 from starlette.datastructures import Headers
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import List, Optional, Dict
 from qdrant_client import QdrantClient, models
@@ -2004,6 +2004,20 @@ Ensure options are plausible and exactly one option is correct. The correct_inde
     if not fallback_required and use_cache:
         set_cached_workflow(user_id, cache_key, result)
     return result
+
+# --- Frontend UI Routes (for local standalone browser testing on http://localhost:8000) ---
+@app.get("/", include_in_schema=False)
+async def serve_frontend_index():
+    bundle_html = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bundle", "index.html")
+    if os.path.exists(bundle_html):
+        return FileResponse(bundle_html, media_type="text/html")
+    root_html = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
+    return FileResponse(root_html, media_type="text/html")
+
+@app.get("/app.js", include_in_schema=False)
+async def serve_frontend_app_js():
+    bundle_js = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bundle", "app.js")
+    return FileResponse(bundle_js, media_type="application/javascript")
 
 # --- Error Handlers ---
 @app.exception_handler(HTTPException)
