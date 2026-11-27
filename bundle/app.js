@@ -63,19 +63,34 @@
                 });
             }
 
-            // Delegated click handler for deleting documents
+            // Delegated click handler for deleting or selecting documents in sidebar
             const docList = document.getElementById('documentsList');
             if (docList) {
                 docList.addEventListener('click', (e) => {
                     const btn = e.target.closest('[data-delete]');
-                    if (!btn) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const fid = btn.getAttribute('data-delete');
-                    const fname = btn.getAttribute('data-name') || 'Document';
-                    openDeleteModal(fid, fname);
+                    if (btn) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const fid = btn.getAttribute('data-delete');
+                        const fname = btn.getAttribute('data-name') || 'Document';
+                        openDeleteModal(fid, fname);
+                        return;
+                    }
+                    const docCard = e.target.closest('[data-select-doc]');
+                    if (docCard) {
+                        const fid = docCard.getAttribute('data-select-doc');
+                        const sel = document.getElementById('activeDocumentSelect');
+                        if (sel && fid) {
+                            sel.value = (sel.value === fid && documentsLoaded.length > 1) ? '__ALL__' : fid;
+                            syncActiveScopeUI();
+                        }
+                    }
                 });
             }
+
+            document.getElementById('activeDocumentSelect')?.addEventListener('change', () => {
+                syncActiveScopeUI();
+            });
 
             // Delete modal controls
             document.getElementById('cancelDeleteBtn')?.addEventListener('click', closeDeleteModal);
@@ -87,12 +102,52 @@
             // Workflow Tab Switcher
             initWorkflowTabs();
 
-            // Workflow trigger buttons
-            document.getElementById('runSummaryBtn')?.addEventListener('click', runExecutiveSummary);
-            document.getElementById('runRiskAuditBtn')?.addEventListener('click', runRiskAudit);
-            document.getElementById('runExtractBtn')?.addEventListener('click', runDataExtract);
-            document.getElementById('runCompareBtn')?.addEventListener('click', runCompareDocuments);
-            document.getElementById('runQuizBtn')?.addEventListener('click', runQuiz);
+            // Workflow trigger buttons (one-click & custom AI refine buttons)
+            document.getElementById('runSummaryBtn')?.addEventListener('click', () => runExecutiveSummary(false));
+            document.getElementById('refineSummaryBtn')?.addEventListener('click', () => runExecutiveSummary(true));
+            document.getElementById('runRiskAuditBtn')?.addEventListener('click', () => runRiskAudit(false));
+            document.getElementById('refineRiskBtn')?.addEventListener('click', () => runRiskAudit(true));
+            document.getElementById('runExtractBtn')?.addEventListener('click', () => runDataExtract(false));
+            document.getElementById('refineExtractBtn')?.addEventListener('click', () => runDataExtract(true));
+            document.getElementById('runCompareBtn')?.addEventListener('click', () => runCompareDocuments(false));
+            document.getElementById('refineCompareBtn')?.addEventListener('click', () => runCompareDocuments(true));
+            document.getElementById('runQuizBtn')?.addEventListener('click', () => runQuiz(false));
+            document.getElementById('refineQuizBtn')?.addEventListener('click', () => runQuiz(true));
+
+            // Enter key support on all 5 workflow custom AI prompt inputs
+            const promptBindings = [
+                ['summaryPromptInput', () => runExecutiveSummary(true)],
+                ['risksPromptInput', () => runRiskAudit(true)],
+                ['extractPromptInput', () => runDataExtract(true)],
+                ['comparePromptInput', () => runCompareDocuments(true)],
+                ['quizPromptInput', () => runQuiz(true)],
+            ];
+            promptBindings.forEach(([inputId, handler]) => {
+                document.getElementById(inputId)?.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handler();
+                    }
+                });
+            });
+
+            // Quick-prompt suggestion chips across workflow views
+            document.querySelectorAll('[data-quick-prompt]').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const targetId = chip.getAttribute('data-target-input');
+                    const promptText = chip.getAttribute('data-quick-prompt') || '';
+                    const inputEl = document.getElementById(targetId);
+                    if (inputEl) {
+                        inputEl.value = promptText;
+                        inputEl.focus();
+                    }
+                    if (targetId === 'summaryPromptInput') runExecutiveSummary(true);
+                    else if (targetId === 'risksPromptInput') runRiskAudit(true);
+                    else if (targetId === 'extractPromptInput') runDataExtract(true);
+                    else if (targetId === 'comparePromptInput') runCompareDocuments(true);
+                    else if (targetId === 'quizPromptInput') runQuiz(true);
+                });
+            });
 
             // Evidence modal controls
             document.getElementById('closeEvidenceBtn')?.addEventListener('click', closeEvidenceModal);
@@ -420,7 +475,7 @@
             }
 
             list.innerHTML = documents.map(doc => `
-                <div class="doc-item">
+                <div class="doc-item cursor-pointer transition" data-select-doc="${escapeHtml(doc.file_id)}" title="Click to focus analysis on ${escapeHtml(doc.file_name)}">
                     <div class="flex-1 min-w-0 pr-1">
                         <div class="flex items-center gap-1.5 mb-0.5">
                             <span class="rounded text-[9px] font-extrabold bg-rose-50 text-rose-600 border border-rose-200" style="padding: 1px 4px;">PDF</span>
@@ -435,6 +490,7 @@
                     </button>
                 </div>
             `).join('');
+            syncActiveScopeUI();
         }
 
         async function loadStats() {
@@ -639,10 +695,52 @@
             return id;
         }
 
+        function groupAndDeduplicateClientSources(sources) {
+            const rawList = Array.isArray(sources) ? sources : [];
+            const byDoc = new Map();
+
+            rawList.forEach(src => {
+                if (!src) return;
+                const docName = (src.source || 'Document').trim();
+                const docKey = (src.file_id || docName).toLowerCase();
+                const rawPassages = Array.isArray(src.passages) && src.passages.length > 0
+                    ? src.passages
+                    : (src.text ? String(src.text).split(/\n\s*---\s*\n/) : []);
+
+                if (!byDoc.has(docKey)) {
+                    byDoc.set(docKey, { source: docName, passages: [] });
+                }
+                const entry = byDoc.get(docKey);
+                rawPassages.forEach(p => {
+                    const cleaned = String(p || '').trim();
+                    if (!cleaned) return;
+                    const normNew = cleaned.toLowerCase().replace(/\s+/g, ' ');
+                    let merged = false;
+                    for (let i = 0; i < entry.passages.length; i++) {
+                        const normExt = entry.passages[i].toLowerCase().replace(/\s+/g, ' ');
+                        if (normExt.includes(normNew)) {
+                            merged = true;
+                            break;
+                        }
+                        if (normNew.includes(normExt)) {
+                            entry.passages[i] = cleaned;
+                            merged = true;
+                            break;
+                        }
+                    }
+                    if (!merged) {
+                        entry.passages.push(cleaned);
+                    }
+                });
+            });
+
+            return Array.from(byDoc.values()).filter(d => d.passages.length > 0);
+        }
+
         function addAssistantMessage(answer, sources, processingTime, groundingScore = 0) {
             const container = document.getElementById('messagesContainer');
-            const sourcesList = Array.isArray(sources) ? sources : [];
-            const effectiveScore = sourcesList.length === 0 ? 0 : (groundingScore ?? 90);
+            const groupedSources = groupAndDeduplicateClientSources(sources);
+            const effectiveScore = groupedSources.length === 0 ? 0 : (groundingScore ?? 90);
 
             // Update top header grounding badge
             const gBadge = document.getElementById('groundingBadge');
@@ -659,18 +757,25 @@
             }
 
             let sourcesHtml = '';
-            if (sourcesList.length > 0) {
+            if (groupedSources.length > 0) {
                 sourcesHtml = `
                     <div class="mt-3 pt-3 border-t border-slate-100">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1" style="margin: 0 0 6px 0;">
                             Verified Supporting Citations (click to inspect):
                         </p>
                         <div class="flex flex-wrap gap-1.5" style="display: flex; flex-wrap: wrap; gap: 6px;">
-                            ${sourcesList.map((src, i) => `
-                                <button type="button" class="evidence-chip px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium cursor-pointer" data-src-file="${escapeHtml(src.source || 'Document')}" data-src-text="${escapeHtml(src.text || '')}">
-                                    📄 <span class="truncate" style="max-width: 180px;">${escapeHtml(src.source || 'Source')}</span>
-                                </button>
-                            `).join('')}
+                            ${groupedSources.map((grp) => {
+                                const countLabel = grp.passages.length > 1 ? ` (${grp.passages.length} excerpts)` : '';
+                                const combinedText = grp.passages.join('\n\n---\n\n');
+                                const passagesAttr = escapeHtml(JSON.stringify(grp.passages));
+                                return `
+                                    <button type="button" class="evidence-chip px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium cursor-pointer flex items-center gap-1" data-src-file="${escapeHtml(grp.source)}" data-src-text="${escapeHtml(combinedText)}" data-src-passages="${passagesAttr}">
+                                        <span>📄</span>
+                                        <span class="truncate" style="max-width: 210px;">${escapeHtml(grp.source)}</span>
+                                        ${countLabel ? `<span class="text-[10px] font-bold text-indigo-500">${escapeHtml(countLabel)}</span>` : ''}
+                                    </button>
+                                `;
+                            }).join('')}
                         </div>
                     </div>
                 `;
@@ -706,7 +811,7 @@
             // Attach evidence chip click handlers
             messageDiv.querySelectorAll('.evidence-chip').forEach(chip => {
                 chip.addEventListener('click', () => {
-                    openEvidenceModal(chip.dataset.srcFile, chip.dataset.srcText);
+                    openEvidenceModal(chip.dataset.srcFile, chip.dataset.srcText, chip.dataset.srcPassages);
                 });
             });
         }
@@ -798,6 +903,13 @@
         let activeQuizQuestions = [];
         let currentQuizScore = 0;
         let answeredQuestions = new Set();
+        const workflowState = {
+            summary: null,
+            risks: null,
+            extract: null,
+            compare: null,
+            quiz: null
+        };
 
         function initWorkflowTabs() {
             const tabs = document.querySelectorAll('#workflowTabs .workflow-tab-btn, #workflowTabs .tab-btn');
@@ -858,6 +970,41 @@
             });
         }
 
+        function syncActiveScopeUI() {
+            const sel = document.getElementById('activeDocumentSelect');
+            const badge = document.getElementById('activeScopeBadge');
+            const val = sel ? sel.value : '';
+
+            if (badge) {
+                if (!documentsLoaded || documentsLoaded.length === 0) {
+                    badge.textContent = 'No files';
+                } else if (documentsLoaded.length === 1) {
+                    badge.textContent = `Active: ${documentsLoaded[0].file_name}`;
+                } else if (val === '__ALL__' || !val) {
+                    badge.textContent = `Active: All ${documentsLoaded.length} Documents (Multi-Doc)`;
+                } else {
+                    const found = documentsLoaded.find(d => d.file_id === val);
+                    badge.textContent = found ? `Active: ${found.file_name}` : `Active: All ${documentsLoaded.length} Documents`;
+                }
+            }
+
+            // Highlight active document card(s) in left sidebar
+            document.querySelectorAll('#documentsList [data-select-doc]').forEach(card => {
+                const fid = card.getAttribute('data-select-doc');
+                const isSelected = (val === '__ALL__' && documentsLoaded.length > 1) || fid === val || documentsLoaded.length === 1;
+                if (fid === val && documentsLoaded.length > 1) {
+                    card.style.borderColor = '#4f46e5';
+                    card.style.backgroundColor = '#eef2ff';
+                } else if (isSelected) {
+                    card.style.borderColor = '#cbd5e1';
+                    card.style.backgroundColor = '#ffffff';
+                } else {
+                    card.style.borderColor = '#e2e8f0';
+                    card.style.backgroundColor = '#f8fafc';
+                }
+            });
+        }
+
         function updateDocumentScopeDropdown(documents) {
             const sel = document.getElementById('activeDocumentSelect');
             if (!sel) return;
@@ -865,27 +1012,30 @@
 
             if (!documents || documents.length === 0) {
                 sel.innerHTML = '<option value="">No documents uploaded</option>';
+                syncActiveScopeUI();
                 return;
             }
 
             if (documents.length === 1) {
                 sel.innerHTML = `<option value="${escapeHtml(documents[0].file_id)}" selected>📄 ${escapeHtml(documents[0].file_name)}</option>`;
+                syncActiveScopeUI();
                 return;
             }
 
-            // When multiple documents are uploaded, require explicit user choice rather than silently picking one
+            // Default to All Uploaded Documents so multi-file uploads synthesize all files out of the box,
+            // while letting the user switch to any single document at any time.
             const options = [
-                `<option value="__PROMPT__">-- Choose target document (${documents.length} uploaded) --</option>`,
-                `<option value="__ALL__">📚 All Uploaded Documents (${documents.length} files)</option>`,
-                ...documents.map(d => `<option value="${escapeHtml(d.file_id)}">📄 ${escapeHtml(d.file_name)}</option>`)
+                `<option value="__ALL__">📚 All Uploaded Documents (${documents.length} files — Multi-Doc Synthesis)</option>`,
+                ...documents.map(d => `<option value="${escapeHtml(d.file_id)}">📄 ${escapeHtml(d.file_name)} (Single File)</option>`)
             ];
             sel.innerHTML = options.join('');
 
             if (prevValue && (prevValue === '__ALL__' || documents.some(d => d.file_id === prevValue))) {
                 sel.value = prevValue;
             } else {
-                sel.value = '__PROMPT__';
+                sel.value = '__ALL__';
             }
+            syncActiveScopeUI();
         }
 
         function getSelectedDocumentScope() {
@@ -897,25 +1047,25 @@
             if (documentsLoaded.length === 1) {
                 return { file_ids: [documentsLoaded[0].file_id], scope: 'single' };
             }
-            const val = sel ? sel.value : '__PROMPT__';
-            if (!val || val === '__PROMPT__') {
-                showNotification('Multiple documents uploaded: please select a target document (or "All Uploaded Documents") from the Target Document selector bar above.', 'warning');
-                if (sel) sel.focus();
-                return null;
-            }
-            if (val === '__ALL__') {
+            const val = sel ? sel.value : '__ALL__';
+            if (!val || val === '__ALL__') {
                 return { file_ids: documentsLoaded.map(d => d.file_id), scope: 'all' };
             }
             return { file_ids: [val], scope: 'single' };
         }
 
-        function renderSourceBadgesHtml(sources) {
+        function renderSourceBadgesHtml(sources, customInstruction = '', isFollowUp = false) {
             const list = Array.isArray(sources) ? sources : [];
-            if (list.length === 0) return '';
+            const sourcePills = list.map(s => `<span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold">📄 ${escapeHtml(s)}</span>`).join('');
+            const customPill = customInstruction
+                ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">✦ ${isFollowUp ? 'Refined' : 'Custom Focus'}: "${escapeHtml(customInstruction)}"</span>`
+                : '';
+            if (!sourcePills && !customPill) return '';
             return `
                 <div class="flex items-center flex-wrap gap-1.5 pt-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Analyzed Sources:</span>
-                    ${list.map(s => `<span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold">📄 ${escapeHtml(s)}</span>`).join('')}
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Analyzed Sources (${list.length}):</span>
+                    ${sourcePills}
+                    ${customPill}
                 </div>
             `;
         }
@@ -1058,27 +1208,38 @@
         }
 
         // --- Workflow 1: Executive Briefing ---
-        async function runExecutiveSummary() {
+        async function runExecutiveSummary(useCustomPrompt = false) {
             const docScope = getSelectedDocumentScope();
             if (!docScope) return;
 
+            const promptInput = document.getElementById('summaryPromptInput');
+            const customInstruction = promptInput ? promptInput.value.trim() : '';
+            const isFollowUp = Boolean(useCustomPrompt && customInstruction && workflowState.summary);
+
             const btn = document.getElementById('runSummaryBtn');
+            const refineBtn = document.getElementById('refineSummaryBtn');
             const container = document.getElementById('summaryContent');
             if (btn) btn.disabled = true;
+            if (refineBtn) refineBtn.disabled = true;
 
             container.innerHTML = `
                 <div class="p-8 text-center space-y-3">
                     <i class="fa-solid fa-circle-notch fa-spin text-4xl text-indigo-600"></i>
-                    <p class="text-sm font-semibold text-slate-700">Synthesizing Executive Briefing across selected document(s)...</p>
+                    <p class="text-sm font-semibold text-slate-700">${isFollowUp ? 'Refining Executive Briefing with your custom instruction...' : 'Synthesizing Executive Briefing across selected document(s)...'}</p>
                     <p class="text-xs text-slate-500">Decomposing core thesis, findings, decisions, and action items.</p>
                 </div>
             `;
 
             try {
+                const payload = {
+                    ...docScope,
+                    custom_instruction: customInstruction || null,
+                    previous_result: isFollowUp ? workflowState.summary : null
+                };
                 const resp = await fetch(`${API_BASE}/workflow/executive-summary`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-User-Id': getUserId() },
-                    body: JSON.stringify(docScope)
+                    body: JSON.stringify(payload)
                 });
 
                 if (!resp.ok) {
@@ -1088,6 +1249,7 @@
 
                 let data = await resp.json();
                 data = await runAnnaWorkflowFallback(data, 'summary', 'Executive Briefing');
+                workflowState.summary = data;
                 latestWorkflowData = { type: 'summary', data };
                 lastReportMarkdown = compileSummaryReport(data);
 
@@ -1099,7 +1261,7 @@
                         </div>
                         <h4 class="text-xl font-bold text-slate-900">${escapeHtml(data.title)}</h4>
                         <p class="text-sm text-slate-700 leading-relaxed">${renderMarkdown(data.executive_summary)}</p>
-                        ${renderSourceBadgesHtml(data.sources)}
+                        ${renderSourceBadgesHtml(data.sources, customInstruction, isFollowUp)}
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -1147,38 +1309,50 @@
                         </div>
                     ` : ''}
                 `;
-                showNotification('Executive Briefing generated successfully', 'success');
+                showNotification(isFollowUp ? 'Executive Briefing refined with your instruction' : 'Executive Briefing generated successfully', 'success');
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `<div class="p-6 text-center text-red-600 text-sm">Briefing generation failed: ${escapeHtml(err.message)}</div>`;
                 showNotification(`Failed: ${err.message}`, 'error');
             } finally {
                 if (btn) btn.disabled = false;
+                if (refineBtn) refineBtn.disabled = false;
             }
         }
 
         // --- Workflow 2: Risk Audit ---
-        async function runRiskAudit() {
+        async function runRiskAudit(useCustomPrompt = false) {
             const docScope = getSelectedDocumentScope();
             if (!docScope) return;
 
+            const promptInput = document.getElementById('risksPromptInput');
+            const customInstruction = promptInput ? promptInput.value.trim() : '';
+            const isFollowUp = Boolean(useCustomPrompt && customInstruction && workflowState.risks);
+
             const btn = document.getElementById('runRiskAuditBtn');
+            const refineBtn = document.getElementById('refineRiskBtn');
             const container = document.getElementById('riskAuditContent');
             if (btn) btn.disabled = true;
+            if (refineBtn) refineBtn.disabled = true;
 
             container.innerHTML = `
                 <div class="p-8 text-center space-y-3">
                     <i class="fa-solid fa-circle-notch fa-spin text-4xl text-red-600"></i>
-                    <p class="text-sm font-semibold text-slate-700">Scanning selected document(s) for contractual, financial, and compliance risks...</p>
+                    <p class="text-sm font-semibold text-slate-700">${isFollowUp ? 'Refining Risk Audit with your custom criteria...' : 'Scanning selected document(s) for contractual, financial, and compliance risks...'}</p>
                     <p class="text-xs text-slate-500">Checking liability caps, indemnities, penalties, and missing standard clauses.</p>
                 </div>
             `;
 
             try {
+                const payload = {
+                    ...docScope,
+                    custom_instruction: customInstruction || null,
+                    previous_result: isFollowUp ? workflowState.risks : null
+                };
                 const resp = await fetch(`${API_BASE}/workflow/risk-audit`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-User-Id': getUserId() },
-                    body: JSON.stringify(docScope)
+                    body: JSON.stringify(payload)
                 });
 
                 if (!resp.ok) {
@@ -1188,6 +1362,7 @@
 
                 let data = await resp.json();
                 data = await runAnnaWorkflowFallback(data, 'risks', 'Risk Audit');
+                workflowState.risks = data;
                 latestWorkflowData = { type: 'risks', data };
                 lastReportMarkdown = compileRiskReport(data);
 
@@ -1211,7 +1386,7 @@
                                     </span>
                                 </div>
                                 <p class="text-xs text-slate-600 mt-1">${escapeHtml(data.risk_score_narrative)}</p>
-                                ${renderSourceBadgesHtml(data.sources)}
+                                ${renderSourceBadgesHtml(data.sources, customInstruction, isFollowUp)}
                             </div>
                         </div>
                     </div>
@@ -1261,38 +1436,50 @@
                         </div>
                     ` : ''}
                 `;
-                showNotification('Risk audit completed', 'success');
+                showNotification(isFollowUp ? 'Risk audit refined with your instruction' : 'Risk audit completed', 'success');
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `<div class="p-6 text-center text-red-600 text-sm">Risk audit failed: ${escapeHtml(err.message)}</div>`;
                 showNotification(`Failed: ${err.message}`, 'error');
             } finally {
                 if (btn) btn.disabled = false;
+                if (refineBtn) refineBtn.disabled = false;
             }
         }
 
         // --- Workflow 3: Data & Metric Extraction ---
-        async function runDataExtract() {
+        async function runDataExtract(useCustomPrompt = false) {
             const docScope = getSelectedDocumentScope();
             if (!docScope) return;
 
+            const promptInput = document.getElementById('extractPromptInput');
+            const customInstruction = promptInput ? promptInput.value.trim() : '';
+            const isFollowUp = Boolean(useCustomPrompt && customInstruction && workflowState.extract);
+
             const btn = document.getElementById('runExtractBtn');
+            const refineBtn = document.getElementById('refineExtractBtn');
             const copyBtn = document.getElementById('copyDataCsvBtn');
             const container = document.getElementById('extractContent');
             if (btn) btn.disabled = true;
+            if (refineBtn) refineBtn.disabled = true;
 
             container.innerHTML = `
                 <div class="p-8 text-center space-y-3">
                     <i class="fa-solid fa-circle-notch fa-spin text-4xl text-blue-600"></i>
-                    <p class="text-sm font-semibold text-slate-700">Deconstructing selected document(s) into quantitative metrics, dates, and entities...</p>
+                    <p class="text-sm font-semibold text-slate-700">${isFollowUp ? 'Refining extracted dataset with your instruction...' : 'Deconstructing selected document(s) into quantitative metrics, dates, and entities...'}</p>
                 </div>
             `;
 
             try {
+                const payload = {
+                    ...docScope,
+                    custom_instruction: customInstruction || null,
+                    previous_result: isFollowUp ? workflowState.extract : null
+                };
                 const resp = await fetch(`${API_BASE}/workflow/extract-data`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-User-Id': getUserId() },
-                    body: JSON.stringify(docScope)
+                    body: JSON.stringify(payload)
                 });
 
                 if (!resp.ok) {
@@ -1302,6 +1489,7 @@
 
                 let data = await resp.json();
                 data = await runAnnaWorkflowFallback(data, 'extract', 'Data Extraction');
+                workflowState.extract = data;
                 latestWorkflowData = { type: 'extract', data };
                 currentExtractedPoints = data.data_points || [];
                 lastReportMarkdown = compileDataReport(data);
@@ -1320,7 +1508,7 @@
                     <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
                         <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
                             <span class="text-xs font-bold text-slate-700">${currentExtractedPoints.length} Structured Metrics Identified</span>
-                            ${renderSourceBadgesHtml(data.sources)}
+                            ${renderSourceBadgesHtml(data.sources, customInstruction, isFollowUp)}
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
@@ -1352,13 +1540,14 @@
                         </div>
                     </div>
                 `;
-                showNotification(`Extracted ${currentExtractedPoints.length} structured metrics`, 'success');
+                showNotification(isFollowUp ? 'Extracted dataset refined' : `Extracted ${currentExtractedPoints.length} structured metrics`, 'success');
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `<div class="p-6 text-center text-red-600 text-sm">Extraction failed: ${escapeHtml(err.message)}</div>`;
                 showNotification(`Failed: ${err.message}`, 'error');
             } finally {
                 if (btn) btn.disabled = false;
+                if (refineBtn) refineBtn.disabled = false;
             }
         }
 
@@ -1379,7 +1568,7 @@
         }
 
         // --- Workflow 4: Cross-Document Comparison ---
-        async function runCompareDocuments() {
+        async function runCompareDocuments(useCustomPrompt = false) {
             if (documentsLoaded.length < 2) {
                 showNotification('Please upload at least 2 PDF documents to run comparison', 'warning');
                 return;
@@ -1393,23 +1582,35 @@
                 return;
             }
 
+            const promptInput = document.getElementById('comparePromptInput');
+            const customInstruction = promptInput ? promptInput.value.trim() : '';
+            const isFollowUp = Boolean(useCustomPrompt && customInstruction && workflowState.compare);
+
             const btn = document.getElementById('runCompareBtn');
+            const refineBtn = document.getElementById('refineCompareBtn');
             const container = document.getElementById('compareContent');
             if (btn) btn.disabled = true;
+            if (refineBtn) refineBtn.disabled = true;
 
             container.innerHTML = `
                 <div class="p-8 text-center space-y-3">
                     <i class="fa-solid fa-circle-notch fa-spin text-4xl text-purple-600"></i>
-                    <p class="text-sm font-semibold text-slate-700">Performing side-by-side comparative analysis...</p>
+                    <p class="text-sm font-semibold text-slate-700">${isFollowUp ? 'Refining comparative delta matrix with your instruction...' : 'Performing side-by-side comparative analysis...'}</p>
                     <p class="text-xs text-slate-500">Checking for contradictions, policy revisions, and divergent terms.</p>
                 </div>
             `;
 
             try {
+                const payload = {
+                    file_id_1: doc1,
+                    file_id_2: doc2,
+                    custom_instruction: customInstruction || null,
+                    previous_result: isFollowUp ? workflowState.compare : null
+                };
                 const resp = await fetch(`${API_BASE}/workflow/compare`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-User-Id': getUserId() },
-                    body: JSON.stringify({ file_id_1: doc1, file_id_2: doc2 })
+                    body: JSON.stringify(payload)
                 });
 
                 if (!resp.ok) {
@@ -1419,6 +1620,7 @@
 
                 let data = await resp.json();
                 data = await runAnnaWorkflowFallback(data, 'compare', 'Document Comparison');
+                workflowState.compare = data;
                 latestWorkflowData = { type: 'compare', data };
                 lastReportMarkdown = compileCompareReport(data);
 
@@ -1433,6 +1635,7 @@
                     <div class="bg-gradient-to-r from-purple-50 to-indigo-50 p-5 rounded-2xl border border-purple-100 space-y-2">
                         <span class="text-xs uppercase font-bold text-purple-700 tracking-wider">Comparative Executive Summary</span>
                         <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(data.summary_matrix)}</p>
+                        ${renderSourceBadgesHtml(data.sources, customInstruction, isFollowUp)}
                     </div>
 
                     <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
@@ -1478,38 +1681,51 @@
                         </div>
                     ` : ''}
                 `;
-                showNotification('Cross-document comparison generated', 'success');
+                showNotification(isFollowUp ? 'Comparison refined with your instruction' : 'Cross-document comparison generated', 'success');
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `<div class="p-6 text-center text-red-600 text-sm">Comparison failed: ${escapeHtml(err.message)}</div>`;
                 showNotification(`Failed: ${err.message}`, 'error');
             } finally {
                 if (btn) btn.disabled = false;
+                if (refineBtn) refineBtn.disabled = false;
             }
         }
 
         // --- Workflow 5: Interactive Knowledge Quiz ---
-        async function runQuiz() {
+        async function runQuiz(useCustomPrompt = false) {
             const docScope = getSelectedDocumentScope();
             if (!docScope) return;
 
+            const promptInput = document.getElementById('quizPromptInput');
+            const customInstruction = promptInput ? promptInput.value.trim() : '';
+            const isFollowUp = Boolean(useCustomPrompt && customInstruction && workflowState.quiz);
+
             const btn = document.getElementById('runQuizBtn');
+            const refineBtn = document.getElementById('refineQuizBtn');
             const scoreBadge = document.getElementById('quizScoreBadge');
             const container = document.getElementById('quizContent');
             if (btn) btn.disabled = true;
+            if (refineBtn) refineBtn.disabled = true;
 
             container.innerHTML = `
                 <div class="p-8 text-center space-y-3">
                     <i class="fa-solid fa-circle-notch fa-spin text-4xl text-emerald-600"></i>
-                    <p class="text-sm font-semibold text-slate-700">Deconstructing selected document(s) into interactive knowledge checks...</p>
+                    <p class="text-sm font-semibold text-slate-700">${isFollowUp ? 'Updating quiz questions with your custom instruction...' : 'Deconstructing selected document(s) into interactive knowledge checks...'}</p>
                 </div>
             `;
 
             try {
+                const payload = {
+                    ...docScope,
+                    count: 5,
+                    custom_instruction: customInstruction || null,
+                    previous_result: isFollowUp ? workflowState.quiz : null
+                };
                 const resp = await fetch(`${API_BASE}/workflow/quiz`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-User-Id': getUserId() },
-                    body: JSON.stringify({ ...docScope, count: 5 })
+                    body: JSON.stringify(payload)
                 });
 
                 if (!resp.ok) {
@@ -1519,6 +1735,7 @@
 
                 let data = await resp.json();
                 data = await runAnnaWorkflowFallback(data, 'quiz', 'Knowledge Quiz');
+                workflowState.quiz = data;
                 activeQuizQuestions = data.questions || [];
                 currentQuizScore = 0;
                 answeredQuestions.clear();
@@ -1535,7 +1752,7 @@
                                 <span class="text-xs font-bold text-slate-800">${escapeHtml(data.topic)}</span>
                                 <span class="text-xs text-slate-500">${activeQuizQuestions.length} Questions</span>
                             </div>
-                            ${renderSourceBadgesHtml(data.sources)}
+                            ${renderSourceBadgesHtml(data.sources, customInstruction, isFollowUp)}
                         </div>
                         ${activeQuizQuestions.map((q, qIdx) => `
                             <div class="quiz-card p-5 rounded-xl border border-slate-200 bg-white shadow-2xs space-y-3" id="qcard-${qIdx}">
@@ -1566,13 +1783,14 @@
                     });
                 });
 
-                showNotification('Interactive quiz generated', 'success');
+                showNotification(isFollowUp ? 'Quiz updated with your instruction' : 'Interactive quiz generated', 'success');
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `<div class="p-6 text-center text-red-600 text-sm">Quiz generation failed: ${escapeHtml(err.message)}</div>`;
                 showNotification(`Failed: ${err.message}`, 'error');
             } finally {
                 if (btn) btn.disabled = false;
+                if (refineBtn) refineBtn.disabled = false;
             }
         }
 
@@ -1618,14 +1836,43 @@
         // --- Evidence Inspector Modal Handlers ---
         let currentEvidenceText = '';
 
-        function openEvidenceModal(sourceFile, snippet) {
+        function openEvidenceModal(sourceFile, snippet, passagesJson = '') {
             currentEvidenceText = snippet || '';
             const modal = document.getElementById('evidenceModal');
             const fileEl = document.getElementById('evidenceSourceFile');
             const snippetEl = document.getElementById('evidenceSnippet');
+            const scoreBadgeEl = document.getElementById('evidenceScoreBadge');
+
+            let passages = [];
+            if (passagesJson) {
+                try {
+                    const parsed = JSON.parse(passagesJson);
+                    if (Array.isArray(parsed)) passages = parsed;
+                } catch (e) {}
+            }
+            if (passages.length === 0 && snippet) {
+                passages = String(snippet).split(/\n\s*---\s*\n/).filter(Boolean);
+            }
 
             if (fileEl) fileEl.textContent = sourceFile || 'Source Excerpt';
-            if (snippetEl) snippetEl.textContent = snippet || 'Excerpt content unavailable.';
+            if (scoreBadgeEl) {
+                scoreBadgeEl.textContent = passages.length > 1
+                    ? `${passages.length} Verified Excerpts Grouped`
+                    : 'Verified Excerpt';
+            }
+
+            if (snippetEl) {
+                if (passages.length > 1) {
+                    snippetEl.innerHTML = passages.map((p, idx) => `
+                        <div class="mb-3 pb-3 ${idx < passages.length - 1 ? 'border-b border-slate-200' : ''}">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1">Excerpt #${idx + 1}</div>
+                            <div>${escapeHtml(p)}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    snippetEl.textContent = passages[0] || snippet || 'Excerpt content unavailable.';
+                }
+            }
             if (modal) modal.classList.remove('hidden');
         }
 

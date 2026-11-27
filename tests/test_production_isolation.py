@@ -335,6 +335,113 @@ def test_anna_llm_fallback_on_all_5_workflows_and_query():
         assert "questions" in qz_res["fallback_system_prompt"]
 
 
+def test_citation_deduplication_and_grouping_by_document():
+    """Review Feedback #2: Overlapping excerpts from the same file are stitched and distinct passages are grouped under 1 SourceChunk per document."""
+    chunks = [
+        main.SourceChunk(
+            text="Section 1: The vendor must maintain ISO 27001 certification and encrypt all customer data at rest using AES-256.",
+            source="security_policy.pdf",
+            score=0.88,
+        ),
+        # Overlapping chunk with shared boundary
+        main.SourceChunk(
+            text="encrypt all customer data at rest using AES-256. Section 2: Annual penetration testing reports must be shared within 15 days.",
+            source="security_policy.pdf",
+            score=0.84,
+        ),
+        # Distinct passage later in the same document
+        main.SourceChunk(
+            text="Section 9: Incident response notifications must be delivered to the CISO within 4 hours of breach detection.",
+            source="security_policy.pdf",
+            score=0.79,
+        ),
+    ]
+    grouped = main.deduplicate_and_group_sources(chunks)
+    # Must produce exactly ONE citation entry for security_policy.pdf
+    assert len(grouped) == 1
+    entry = grouped[0]
+    assert entry.source == "security_policy.pdf"
+    # First 2 overlapping chunks stitched into 1 + 1 distinct passage = 2 passages
+    assert entry.passage_count == 2
+    assert len(entry.passages) == 2
+    assert "ISO 27001 certification" in entry.passages[0]
+    assert "Annual penetration testing reports" in entry.passages[0]
+    assert "Incident response notifications" in entry.passages[1]
+
+
+def test_multi_file_interleaving_and_custom_focus_iteration():
+    """Review Feedback #1 & #3: 3 uploaded documents are all interleaved under scope='all', and custom_instruction + previous_result drive iterative refinement."""
+    reset_isolated_state()
+    client = TestClient(main.app)
+    user_id = "usr_multifile_copilot_009"
+
+    pdf_1 = make_pdf_bytes(["Doc 1 (Architecture): System uses Kubernetes on GKE with regional node pools."])
+    pdf_2 = make_pdf_bytes(["Doc 2 (Database): Primary datastore is PostgreSQL 16 with PgBouncer connection pooling."])
+    pdf_3 = make_pdf_bytes(["Doc 3 (Compliance): Chapter 3 requires SOC2 Type II audit logs retained for 365 days."])
+
+    for idx, (fname, pdf_bytes) in enumerate([
+        ("01_architecture.pdf", pdf_1),
+        ("02_database.pdf", pdf_2),
+        ("03_compliance.pdf", pdf_3),
+    ]):
+        res = client.post(
+            "/ingest",
+            files={"file": (fname, io.BytesIO(pdf_bytes), "application/pdf")},
+            headers={"X-User-Id": user_id},
+        )
+        assert res.status_code == 200
+
+    captured_prompts = []
+
+    def fake_groq_quiz(**kwargs):
+        captured_prompts.append(kwargs["messages"][1]["content"])
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps({
+                "quiz_title": "Chapter 3 SOC2 Scenario Quiz",
+                "questions": [
+                    {
+                        "id": 1,
+                        "type": "mcq",
+                        "difficulty": "Medium",
+                        "question": "A compliance auditor asks for SOC2 Type II logs from 10 months ago. Based on Chapter 3, are they available?",
+                        "options": ["A) Yes, logs are retained for 365 days", "B) No, only 90 days", "C) Only on tape", "D) Not specified"],
+                        "correct_index": 0,
+                        "correct_answer": "A) Yes, logs are retained for 365 days",
+                        "explanation": "Chapter 3 states SOC2 Type II audit logs are retained for 365 days.",
+                        "source": "03_compliance.pdf"
+                    }
+                ]
+            })))],
+            usage=None,
+        )
+
+    with patch.object(main.groq_client.chat.completions, "create", side_effect=fake_groq_quiz):
+        qz_res = client.post(
+            "/workflow/quiz",
+            json={
+                "scope": "all",
+                "count": 5,
+                "custom_instruction": "Only test me on Chapter 3 with medium-difficulty scenario questions",
+                "previous_result": {"quiz_title": "Initial Quiz", "questions": [{"id": 1, "question": "Old question"}]},
+            },
+            headers={"X-User-Id": user_id},
+        )
+        assert qz_res.status_code == 200
+        body = qz_res.json()
+        # All 3 documents must be present in sources when scope='all'
+        assert set(body["sources"]) == {"01_architecture.pdf", "02_database.pdf", "03_compliance.pdf"}
+        assert len(captured_prompts) == 1
+        sent_prompt = captured_prompts[0]
+        # Verify all 3 documents were included in the context sent to the LLM
+        assert "01_architecture.pdf" in sent_prompt
+        assert "02_database.pdf" in sent_prompt
+        assert "03_compliance.pdf" in sent_prompt
+        # Verify custom instruction & previous result refinement context were included
+        assert "Only test me on Chapter 3 with medium-difficulty scenario questions" in sent_prompt
+        assert "Previous Generated Output (JSON):" in sent_prompt
+        assert "USER FOLLOW-UP & REFINEMENT REQUEST" in sent_prompt
+
+
 if __name__ == "__main__":
     tests = [
         test_missing_or_weak_user_id_rejected,
@@ -343,6 +450,8 @@ if __name__ == "__main__":
         test_unanswerable_query_returns_zero_citations,
         test_workflow_document_targeting_isolation,
         test_anna_llm_fallback_on_all_5_workflows_and_query,
+        test_citation_deduplication_and_grouping_by_document,
+        test_multi_file_interleaving_and_custom_focus_iteration,
     ]
     for t in tests:
         print(f"Running {t.__name__}...", end=" ", flush=True)

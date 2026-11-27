@@ -694,13 +694,14 @@
             <div class="flex items-center gap-2.5">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                     <svg class="svg-icon svg-icon-sm" style="color: #4f46e5;" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                    <span>Target Document:</span>
+                    <span>Active Target Scope:</span>
                 </span>
                 <select id="activeDocumentSelect" class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-800" style="outline: none; min-width: 260px;">
                     <option value="">No documents uploaded</option>
                 </select>
+                <span id="activeScopeBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold">No files</span>
             </div>
-            <span id="activeScopeHint" class="text-[11px] text-slate-500 font-medium">Answers, citations & workflows are strictly scoped to your selection.</span>
+            <span id="activeScopeHint" class="text-[11px] text-slate-500 font-medium">Tip: Click any document on the left or use this selector to switch between a single file or all files.</span>
         </div>
 
         <!-- VIEW 1: Chat & Q&A -->
@@ -740,7 +741,7 @@
         </div>
 
         <!-- VIEW 2: Executive Briefing -->
-        <div id="summaryView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-6">
+        <div id="summaryView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
             <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
@@ -754,16 +755,33 @@
                     <span>Generate Briefing</span>
                 </button>
             </div>
+
+            <!-- AI Copilot Focus & Follow-up Bar -->
+            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="summaryPromptInput" placeholder="Custom focus or follow-up (e.g., 'Focus on financial deliverables & Q4 milestones' or 'Add technical action items')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
+                    <button type="button" id="refineSummaryBtn" class="btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        <span>Apply / Refine</span>
+                    </button>
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    <span class="text-slate-400 font-semibold">Try:</span>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="summaryPromptInput" data-quick-prompt="Focus on financial budgets, timelines, and key obligations">Focus on budgets & timelines</button>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="summaryPromptInput" data-quick-prompt="Rewrite the executive summary for a C-level technical audience and add 3 engineering action items">Tailor for technical leadership</button>
+                </div>
+            </div>
+
             <div id="summaryContent" class="space-y-6">
                 <div class="text-center py-16 text-slate-400">
                     <p class="text-sm font-semibold text-slate-700">Ready to synthesize executive brief</p>
-                    <p class="text-xs text-slate-400 mt-1">Click "Generate Briefing" to extract high-level strategic takeaways.</p>
+                    <p class="text-xs text-slate-400 mt-1">Click "Generate Briefing" for an instant one-click overview, or specify a custom focus above and click "Apply / Refine".</p>
                 </div>
             </div>
         </div>
 
         <!-- VIEW 3: Risk Audit -->
-        <div id="risksView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-6">
+        <div id="risksView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
             <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
@@ -777,16 +795,33 @@
                     <span>Audit Document</span>
                 </button>
             </div>
+
+            <!-- AI Copilot Focus & Follow-up Bar -->
+            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="risksPromptInput" placeholder="Custom risk focus or follow-up (e.g., 'Focus on IP indemnification & termination' or 'Provide concrete redline wording for Risk #1')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
+                    <button type="button" id="refineRiskBtn" class="px-3.5 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        <span>Apply / Refine</span>
+                    </button>
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    <span class="text-slate-400 font-semibold">Try:</span>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="risksPromptInput" data-quick-prompt="Focus strictly on liability caps, indemnification, and termination penalties">Liability & termination focus</button>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="risksPromptInput" data-quick-prompt="Make the mitigation recommendations concrete contract redline clauses">Draft redline mitigations</button>
+                </div>
+            </div>
+
             <div id="riskAuditContent" class="space-y-6">
                 <div class="text-center py-16 text-slate-400">
                     <p class="text-sm font-semibold text-slate-700">Contractual & Operational Risk Auditor</p>
-                    <p class="text-xs text-slate-400 mt-1">Click "Audit Document" to scan for high-risk clauses and missing protections.</p>
+                    <p class="text-xs text-slate-400 mt-1">Click "Audit Document" to scan for high-risk clauses, or enter custom compliance criteria above.</p>
                 </div>
             </div>
         </div>
 
         <!-- VIEW 4: Data & Metrics Extraction -->
-        <div id="extractView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-6">
+        <div id="extractView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
             <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
@@ -804,6 +839,23 @@
                     </button>
                 </div>
             </div>
+
+            <!-- AI Copilot Focus & Follow-up Bar -->
+            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="extractPromptInput" placeholder="Custom extraction prompt or follow-up (e.g., 'Only extract monetary values and payment deadlines' or 'Add SLA percentages')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
+                    <button type="button" id="refineExtractBtn" class="px-3.5 py-2 bg-blue-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        <span>Apply / Refine</span>
+                    </button>
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    <span class="text-slate-400 font-semibold">Try:</span>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="extractPromptInput" data-quick-prompt="Only extract financial figures, costs, and payment deadlines">Financial figures & deadlines only</button>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="extractPromptInput" data-quick-prompt="Extract all technical KPIs, percentages, and performance benchmarks">Technical KPIs & benchmarks</button>
+                </div>
+            </div>
+
             <div id="extractContent" class="space-y-6">
                 <div class="text-center py-16 text-slate-400">
                     <p class="text-sm font-semibold text-slate-700">Structured Data Extractor</p>
@@ -813,7 +865,7 @@
         </div>
 
         <!-- VIEW 5: Multi-Document Comparison -->
-        <div id="compareView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-6">
+        <div id="compareView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
             <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
@@ -845,6 +897,22 @@
                 </div>
             </div>
 
+            <!-- AI Copilot Focus & Follow-up Bar -->
+            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="comparePromptInput" placeholder="Custom comparison focus or follow-up (e.g., 'Focus on pricing & SLA differences' or 'Explain the underlying reasoning behind discrepancy #1')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
+                    <button type="button" id="refineCompareBtn" class="px-3.5 py-2 bg-purple-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        <span>Apply / Refine</span>
+                    </button>
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    <span class="text-slate-400 font-semibold">Try:</span>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="comparePromptInput" data-quick-prompt="Focus comparison on financial terms, deadlines, and liability caps">Compare commercial & legal terms</button>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="comparePromptInput" data-quick-prompt="Explain the underlying reasoning and risk impact behind the top contradictions">Explain reasoning behind discrepancies</button>
+                </div>
+            </div>
+
             <div id="compareContent" class="space-y-6">
                 <div class="text-center py-16 text-slate-400">
                     <p class="text-sm font-semibold text-slate-700">Side-by-Side Delta Comparison</p>
@@ -854,7 +922,7 @@
         </div>
 
         <!-- VIEW 6: Interactive Knowledge Quiz -->
-        <div id="quizView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-6">
+        <div id="quizView" class="workflow-view hidden flex-1 overflow-y-auto p-8 space-y-5">
             <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2" style="margin: 0;">
@@ -872,10 +940,27 @@
                     </button>
                 </div>
             </div>
+
+            <!-- AI Copilot Focus & Follow-up Bar -->
+            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="quizPromptInput" placeholder="Custom quiz prompt or follow-up (e.g., 'Only test me on Chapter 3 with medium-difficulty scenario questions' or 'Replace question #2')..." class="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-lg" style="outline: none;">
+                    <button type="button" id="refineQuizBtn" class="px-3.5 py-2 bg-emerald-600 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5" style="border: none; cursor: pointer;">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        <span>Apply / Refine</span>
+                    </button>
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    <span class="text-slate-400 font-semibold">Try:</span>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="quizPromptInput" data-quick-prompt="Focus on scenario-based applied questions at medium-to-hard difficulty">Medium-hard scenario questions</button>
+                    <button type="button" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 cursor-pointer" data-target-input="quizPromptInput" data-quick-prompt="Replace question #2 with a harder scenario-based multiple-choice question">Replace question #2</button>
+                </div>
+            </div>
+
             <div id="quizContent" class="space-y-6">
                 <div class="text-center py-16 text-slate-400">
                     <p class="text-sm font-semibold text-slate-700">Knowledge Verification Engine</p>
-                    <p class="text-xs text-slate-400 mt-1">Click "Generate Quiz" to test retention and comprehension with interactive multiple-choice questions.</p>
+                    <p class="text-xs text-slate-400 mt-1">Click "Generate Quiz" for a one-click assessment, or enter custom chapter/difficulty instructions above.</p>
                 </div>
             </div>
         </div>
