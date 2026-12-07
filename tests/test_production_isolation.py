@@ -442,6 +442,23 @@ def test_multi_file_interleaving_and_custom_focus_iteration():
         assert "USER FOLLOW-UP & REFINEMENT REQUEST" in sent_prompt
 
 
+def test_cors_preflight_for_anna_sandbox_and_subdomains():
+    """CORS preflight OPTIONS requests from sandboxed Anna iframes (Origin: null) and subdomains must return 200 OK."""
+    reset_isolated_state()
+    client = TestClient(main.app)
+    for origin in ["null", "https://anna.partners", "https://apps.anna.partners", "http://localhost:5180"]:
+        res = client.options(
+            "/ingest",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "x-user-id,content-type",
+            },
+        )
+        assert res.status_code == 200, f"Expected 200 for Origin={origin}, got {res.status_code}: {res.text}"
+        assert res.headers.get("access-control-allow-origin") == origin
+
+
 if __name__ == "__main__":
     tests = [
         test_missing_or_weak_user_id_rejected,
@@ -452,6 +469,7 @@ if __name__ == "__main__":
         test_anna_llm_fallback_on_all_5_workflows_and_query,
         test_citation_deduplication_and_grouping_by_document,
         test_multi_file_interleaving_and_custom_focus_iteration,
+        test_cors_preflight_for_anna_sandbox_and_subdomains,
     ]
     for t in tests:
         print(f"Running {t.__name__}...", end=" ", flush=True)

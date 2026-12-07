@@ -338,18 +338,24 @@ app = FastAPI(
 allowed_origins_raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:5173,http://localhost:8080,https://anna.partners")
 if allowed_origins_raw.strip() == "*":
     allowed_origins = ["*"]
+    allow_origin_regex = None
     logger.warning("⚠️  CORS set to '*' - NOT recommended for production")
 else:
     allowed_origins = [origin.strip() for origin in re.split(r"[,;]", allowed_origins_raw) if origin.strip()]
+    # Sandboxed iframes (such as Anna OS app runtime) send `Origin: null` on cross-origin fetch/preflight
+    if "null" not in allowed_origins:
+        allowed_origins.append("null")
+    allow_origin_regex = r"^https://([a-z0-9-]+\.)*anna\.partners$|^http://(localhost|127\.0\.0\.1)(:\d+)?$"
 
-logger.info(f"✓ CORS allowed origins: {allowed_origins}")
+logger.info(f"✓ CORS allowed origins: {allowed_origins} (regex: {allow_origin_regex})")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=allow_origin_regex,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-User-Id", "Accept"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
     max_age=3600,
 )
 
