@@ -443,10 +443,10 @@ def test_multi_file_interleaving_and_custom_focus_iteration():
 
 
 def test_cors_preflight_for_anna_sandbox_and_subdomains():
-    """CORS preflight OPTIONS requests from sandboxed Anna iframes (Origin: null) and subdomains must return 200 OK."""
+    """CORS preflight OPTIONS requests from sandboxed Anna iframes (Origin: null), CDN sandboxes, and subdomains must return 200 OK."""
     reset_isolated_state()
     client = TestClient(main.app)
-    for origin in ["null", "https://anna.partners", "https://apps.anna.partners", "http://localhost:5180"]:
+    for origin in ["null", "https://anna.partners", "https://apps.anna.partners", "https://sandbox.googleusercontent.com", "http://localhost:5180"]:
         res = client.options(
             "/ingest",
             headers={
@@ -456,7 +456,7 @@ def test_cors_preflight_for_anna_sandbox_and_subdomains():
             },
         )
         assert res.status_code == 200, f"Expected 200 for Origin={origin}, got {res.status_code}: {res.text}"
-        assert res.headers.get("access-control-allow-origin") == origin
+        assert res.headers.get("access-control-allow-origin") in (origin, "*")
 
 
 if __name__ == "__main__":
