@@ -929,7 +929,7 @@ async def delete_document(file_id: str, user_id: str = Depends(get_current_user_
         logger.error(f"Deletion error for {file_id}: {e}")
         raise HTTPException(status_code=500, detail=f"Deletion failed: {str(e)}")
 
-MIN_VECTOR_SCORE = 0.28
+MIN_VECTOR_SCORE = 0.22
 
 def _merge_or_dedup_passages(existing_passages: List[str], new_text: str) -> None:
     """
@@ -1054,6 +1054,19 @@ async def query_documents(request: QueryRequest, user_id: str = Depends(get_curr
         )
         vector_points = search_response.points
 
+        if not vector_points and validated_file_ids and len(validated_file_ids) == 1:
+            # Fallback for broad/pronoun queries on a single targeted document: retrieve top chunks so LLM can inspect
+            scroll_pts, _ = qdrant.scroll(
+                collection_name=COLLECTION_NAME,
+                scroll_filter=models.Filter(must=must_conditions),
+                limit=max(request.top_k, 6),
+                with_payload=True,
+                with_vectors=False,
+            )
+            for sp in scroll_pts:
+                sp.score = MIN_VECTOR_SCORE
+            vector_points = scroll_pts
+
         if not vector_points:
             return QueryResponse(
                 answer="Not found in the selected documents. No sections matched your query above the relevance threshold.",
@@ -1064,11 +1077,12 @@ async def query_documents(request: QueryRequest, user_id: str = Depends(get_curr
                 grounding_score=0,
             )
 
-        # 2. Hybrid Lexical + Semantic Reranking WITH relevance cutoff (NO forced multi-doc injection)
+        # 2. Hybrid Lexical + Semantic Reranking WITH dynamic relevance cutoff (NO forced multi-doc injection)
         stopwords = {
             "the", "a", "an", "is", "are", "was", "were", "in", "on", "at", "to", "for",
             "of", "and", "or", "what", "how", "who", "when", "where", "why", "this", "that",
-            "can", "you", "tell", "me", "about", "from", "with", "does", "have", "has"
+            "can", "you", "tell", "me", "about", "from", "with", "does", "have", "has",
+            "he", "him", "his", "she", "her", "hers", "they", "them", "their", "it", "its"
         }
         query_tokens = {t for t in tokenize(request.query) if len(t) > 2 and t not in stopwords}
 
@@ -1080,14 +1094,14 @@ async def query_documents(request: QueryRequest, user_id: str = Depends(get_curr
             overlap = sum(1 for t in tokens if t in query_tokens)
             return overlap / ((len(tokens) + 1) ** 0.5)
 
-        # Filter out low-confidence chunks from unrelated documents
+        # Keep semantically relevant chunks within dynamic_floor; RRF reranking still boosts exact lexical matches,
+        # without dropping valid semantic/synonym/typo matches (e.g., "what is his skills", "studiyiing").
         best_vector_score = max((p.score or 0.0) for p in vector_points)
         dynamic_floor = max(MIN_VECTOR_SCORE, best_vector_score - 0.22)
 
         qualified_points = [
             p for p in vector_points
             if (p.score or 0.0) >= dynamic_floor
-            and ((p.score or 0.0) >= 0.40 or not query_tokens or lexical_overlap_score(p) > 0.0)
         ]
 
         if not qualified_points:

@@ -459,6 +459,49 @@ def test_cors_preflight_for_anna_sandbox_and_subdomains():
         assert res.headers.get("access-control-allow-origin") in (origin, "*")
 
 
+def test_pronoun_and_typo_queries_not_dropped_by_lexical_filter():
+    """Short pronoun/typo queries (e.g. 'what he is studiyiing?', 'what is his skills') must reach the LLM instead of falsely returning Not Found."""
+    reset_isolated_state()
+    client = TestClient(main.app)
+    user_id = "usr_pronoun_typo_tester_01"
+    pdf_resume = make_pdf_bytes([
+        "Parth Santoki — B.Tech in Computer Engineering at Ganpat University (2022-2026). "
+        "Technical Expertise: Python, FastAPI, Docker, Qdrant, React, Google Cloud Run."
+    ])
+    r = client.post(
+        "/ingest",
+        files={"file": ("Parth Santoki.pdf", io.BytesIO(pdf_resume), "application/pdf")},
+        headers={"X-User-Id": user_id},
+    )
+    assert r.status_code == 200
+    fid = r.json()["file_id"]
+
+    llm_calls = []
+
+    def fake_groq_resume(**kwargs):
+        llm_calls.append(kwargs["messages"][1]["content"])
+        payload = json.dumps({
+            "answer_found": True,
+            "answer": "Parth is studying B.Tech in Computer Engineering at Ganpat University.",
+            "cited_chunk_ids": [1]
+        })
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=payload))], usage=None)
+
+    with patch.object(main.groq_client.chat.completions, "create", side_effect=fake_groq_resume):
+        for q in ["what he is studiyiing?", "what is his skills"]:
+            resp = client.post(
+                "/query",
+                json={"query": q, "file_ids": [fid]},
+                headers={"X-User-Id": user_id},
+            )
+            assert resp.status_code == 200
+            body = resp.json()
+            assert len(body["sources"]) == 1, f"Query '{q}' dropped chunks before LLM: {body}"
+            assert body["grounding_score"] > 0
+
+    assert len(llm_calls) == 2
+
+
 if __name__ == "__main__":
     tests = [
         test_missing_or_weak_user_id_rejected,
@@ -470,6 +513,7 @@ if __name__ == "__main__":
         test_citation_deduplication_and_grouping_by_document,
         test_multi_file_interleaving_and_custom_focus_iteration,
         test_cors_preflight_for_anna_sandbox_and_subdomains,
+        test_pronoun_and_typo_queries_not_dropped_by_lexical_filter,
     ]
     for t in tests:
         print(f"Running {t.__name__}...", end=" ", flush=True)
